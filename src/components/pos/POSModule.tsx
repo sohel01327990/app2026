@@ -608,17 +608,17 @@ export const POSModule: React.FC = () => {
         {/* Product Catalog Display: Row & Column Table View when searching or selected, otherwise Grid */}
         {searchQuery.trim().length > 0 || catalogViewMode === 'table' ? (
           <div className="flex-1 flex flex-col overflow-hidden bg-white min-h-0">
-            {/* Table Header pinned/sticky matching Image 1 */}
-            <div className="overflow-x-auto overflow-y-auto flex-1 min-h-0 relative">
-              <table className="w-full text-left text-xs border-collapse min-w-[580px] md:min-w-[660px]">
+            {/* Table Header pinned/sticky - fits 100% width with zero horizontal scrollbar */}
+            <div className="overflow-y-auto overflow-x-hidden flex-1 min-h-0 relative">
+              <table className="w-full table-fixed text-left text-[11px] sm:text-xs border-collapse">
                 <thead className="bg-[#EBEBEB] text-slate-800 font-bold border-b border-slate-300 sticky top-0 z-20 shadow-xs select-none">
                   <tr>
-                    <th className="py-1.5 px-2.5 border-r border-slate-300 w-24 md:w-28 whitespace-nowrap">Code</th>
-                    <th className="py-1.5 px-2.5 border-r border-slate-300 min-w-[140px] md:min-w-[200px]">Item Name</th>
-                    <th className="py-1.5 px-2.5 border-r border-slate-300 text-right w-24 md:w-28 whitespace-nowrap">MRP</th>
-                    <th className="py-1.5 px-2.5 border-r border-slate-300 text-right w-24 md:w-28 whitespace-nowrap">Min Tk</th>
-                    <th className="py-1.5 px-2.5 border-r border-slate-300 text-center w-20 md:w-24 whitespace-nowrap">Stock</th>
-                    <th className="py-1.5 px-2 text-center w-16 md:w-20 whitespace-nowrap">Action</th>
+                    <th className="py-1.5 px-1 sm:px-2.5 border-r border-slate-300 w-[16%] sm:w-[15%] xl:w-[14%] whitespace-nowrap truncate">Code</th>
+                    <th className="py-1.5 px-1.5 sm:px-2.5 border-r border-slate-300 w-[32%] sm:w-[36%] xl:w-[38%] truncate">Item Name</th>
+                    <th className="py-1.5 px-1 sm:px-2.5 border-r border-slate-300 text-right w-[13%] sm:w-[12%] whitespace-nowrap truncate">MRP</th>
+                    <th className="py-1.5 px-1 sm:px-2.5 border-r border-slate-300 text-right w-[13%] sm:w-[12%] whitespace-nowrap truncate">Min Tk</th>
+                    <th className="py-1.5 px-1 sm:px-2.5 border-r border-slate-300 text-center w-[14%] sm:w-[14%] xl:w-[13%] whitespace-nowrap truncate">Stock</th>
+                    <th className="py-1.5 px-1 sm:px-2 text-center w-[12%] sm:w-[11%] whitespace-nowrap truncate">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -626,6 +626,7 @@ export const POSModule: React.FC = () => {
                     const isSelected = idx === selectedProductIndex;
                     const isZeroStock = Number(prod.currentStock ?? 0) <= 0;
                     const isLowStock = prod.currentStock <= prod.minStockThreshold;
+                    const cleanName = cleanItemName(prod.name);
                     return (
                       <tr
                         key={prod.id}
@@ -644,50 +645,51 @@ export const POSModule: React.FC = () => {
                         }`}
                       >
                         {/* Code Column with active selection indicator arrow ▸ */}
-                        <td className="py-1.5 px-2.5 border-r border-slate-300/60 font-mono font-bold whitespace-nowrap">
-                          <span className="flex items-center gap-1">
+                        <td className="py-1.5 px-1 sm:px-2.5 border-r border-slate-300/60 font-mono font-bold whitespace-nowrap overflow-hidden" title={prod.sku}>
+                          <span className="flex items-center gap-0.5 sm:gap-1 min-w-0">
                             {isSelected ? (
-                              <span className="text-amber-300 font-black">▸</span>
+                              <span className="text-amber-300 font-black shrink-0">▸</span>
                             ) : (
-                              <span className="inline-block w-2.5"></span>
+                              <span className="hidden sm:inline-block w-2.5 shrink-0"></span>
                             )}
-                            <span>{prod.sku}</span>
+                            <span className="truncate text-[10px] sm:text-xs">{prod.sku}</span>
                           </span>
                         </td>
 
                         {/* Item Name Column - Pure Item Name only, no brand */}
-                        <td className="py-1.5 px-2.5 border-r border-slate-300/60 font-semibold truncate max-w-[200px] md:max-w-[320px]">
-                          <span>{cleanItemName(prod.name)}</span>
+                        <td className="py-1.5 px-1.5 sm:px-2.5 border-r border-slate-300/60 font-semibold truncate" title={cleanName}>
+                          <span>{cleanName}</span>
                         </td>
 
                         {/* MRP Column */}
-                        <td className="py-1.5 px-2.5 border-r border-slate-300/60 text-right font-mono font-extrabold text-sm whitespace-nowrap">
+                        <td className="py-1.5 px-1 sm:px-2.5 border-r border-slate-300/60 text-right font-mono font-extrabold text-[10px] sm:text-xs lg:text-sm whitespace-nowrap truncate tabular-nums">
                           {settings.currencySymbol}
                           {Number(prod.regularPrice).toFixed(3)}
                         </td>
 
                         {/* Min Tk Column */}
-                        <td className="py-1.5 px-2.5 border-r border-slate-300/60 text-right font-mono whitespace-nowrap">
+                        <td className="py-1.5 px-1 sm:px-2.5 border-r border-slate-300/60 text-right font-mono text-[10px] sm:text-xs whitespace-nowrap truncate tabular-nums">
                           <span className={isSelected ? 'text-blue-100 font-bold' : 'text-slate-700 font-bold'}>
                             {settings.currencySymbol}{Number(prod.minSellingPrice).toFixed(3)}
                           </span>
                         </td>
 
                         {/* Stock Column */}
-                        <td className="py-1.5 px-2.5 border-r border-slate-300/60 text-center font-mono whitespace-nowrap">
+                        <td className="py-1.5 px-1 sm:px-2 border-r border-slate-300/60 text-center font-mono whitespace-nowrap overflow-hidden">
                           {isZeroStock ? (
-                            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-black bg-rose-600 text-white shadow-2xs">
-                              Stock Out (0)
+                            <span className="inline-block max-w-full truncate px-1 sm:px-1.5 py-0.5 rounded text-[9.5px] sm:text-[11px] font-black bg-rose-600 text-white shadow-2xs" title="Stock Out (0)">
+                              Stock Out
                             </span>
                           ) : (
                             <span
-                              className={`inline-block px-1.5 py-0.5 rounded text-[11px] font-bold ${
+                              className={`inline-block max-w-full truncate px-1 sm:px-1.5 py-0.5 rounded text-[9.5px] sm:text-[11px] font-bold ${
                                 isSelected
                                   ? 'bg-white/20 text-white'
                                   : isLowStock
                                   ? 'bg-rose-100 text-rose-700'
                                   : 'bg-emerald-100 text-emerald-800'
                               }`}
+                              title={`${prod.currentStock.toLocaleString()} ${prod.unit}`}
                             >
                               {prod.currentStock.toLocaleString()} {prod.unit}
                             </span>
@@ -695,14 +697,14 @@ export const POSModule: React.FC = () => {
                         </td>
 
                         {/* Action Column */}
-                        <td className="py-1 px-2 text-center whitespace-nowrap">
+                        <td className="py-1 px-1 sm:px-1.5 text-center whitespace-nowrap overflow-hidden">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleAddToCart(prod, 1);
                             }}
-                            className={`px-2 py-0.5 text-[11px] font-bold rounded-md shadow-2xs transition-transform active:scale-95 cursor-pointer ${
+                            className={`px-1 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-md shadow-2xs transition-transform active:scale-95 cursor-pointer max-w-full truncate ${
                               isZeroStock
                                 ? 'bg-rose-100 text-rose-700 hover:bg-rose-200 border border-rose-300 font-black'
                                 : isSelected
@@ -711,7 +713,14 @@ export const POSModule: React.FC = () => {
                             }`}
                             title={isZeroStock ? 'Stock Out - Cannot add to invoice' : '+ Add to cart'}
                           >
-                            {isZeroStock ? 'Stock Out' : '+ Add'}
+                            {isZeroStock ? (
+                              <>
+                                <span className="sm:hidden">Out</span>
+                                <span className="hidden sm:inline">Stock Out</span>
+                              </>
+                            ) : (
+                              '+ Add'
+                            )}
                           </button>
                         </td>
                       </tr>
@@ -914,7 +923,7 @@ export const POSModule: React.FC = () => {
       {/* ========================================================= */}
       {/* RIGHT: POS Cart & Checkout                                */}
       {/* ========================================================= */}
-      <div className={`w-full lg:w-[420px] flex flex-col bg-white border-l border-[#EADBCE] overflow-hidden shrink-0 ${
+      <div className={`w-full lg:w-[370px] xl:w-[400px] 2xl:w-[420px] flex flex-col bg-white border-l border-[#EADBCE] overflow-hidden shrink-0 ${
         mobileActiveView === 'cart' ? 'flex' : 'hidden lg:flex'
       }`}>
         {/* Customer Header (Ultra-Compact View) */}

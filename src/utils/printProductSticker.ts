@@ -1,29 +1,54 @@
 import { Product, CompanySettings } from '../types';
 import { formatCurrencyAmount, cleanItemName } from './currencyAndWords';
+import { generateCode128SVG } from './barcodeGenerator';
+
+function escapeHTML(str: string): string {
+  return (str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export function generateStickerSheetHTML(
   product: Product,
   settings: CompanySettings,
   copies: number = 1
 ): string {
-  const priceText = `${settings.currencySymbol}${formatCurrencyAmount(product.regularPrice)}${product.unit ? ` / ${product.unit}` : ''}`;
+  const priceText = `${settings.currencySymbol}${formatCurrencyAmount(product.regularPrice)}${product.unit ? `/${product.unit}` : ''}`;
   const safeCopies = Math.max(1, Math.min(copies, 500));
   const displayName = cleanItemName(product.name);
+  const barcodeValue = (product.barcode || product.sku || '').trim() || '000000000000';
+  const barcodeSVG = generateCode128SVG(barcodeValue, {
+    height: 24,
+    fontSize: 8.5,
+    marginLeft: 8,
+    marginRight: 8,
+    displayValue: true,
+  });
+
+  const safeStore = escapeHTML(settings.businessName || 'STORE LABEL');
+  const safeName = escapeHTML(displayName);
+  const safeSku = escapeHTML(product.sku);
+  const safePrice = escapeHTML(priceText);
+  const safeBarcode = escapeHTML(barcodeValue);
+  const storeLen = (settings.businessName || 'STORE LABEL').trim().length;
+  const storeFontClass =
+    storeLen > 52 ? 'store-name-xs' : storeLen > 28 ? 'store-name-sm' : '';
 
   let stickerItemsHTML = '';
   for (let i = 0; i < safeCopies; i++) {
     stickerItemsHTML += `
       <div class="sticker-card">
-        <div class="store-name">${settings.businessName || 'STORE LABEL'}</div>
-        <div class="product-name">${displayName}</div>
-        <div class="meta-row">
-          <span>SKU: ${product.sku}</span>
-          ${product.barcode ? `<span>BC: ${product.barcode}</span>` : ''}
+        <div class="store-name ${storeFontClass}">${safeStore}</div>
+        <div class="product-name">${safeName}</div>
+        <div class="sku-price-row">
+          <span class="sku-text">SKU: ${safeSku}</span>
+          <span class="price-pill">${safePrice}</span>
         </div>
-        <div class="barcode-graphic">||||| | ||||| |||| ||||| ||</div>
-        <div class="price-box">
-          <span class="price-lbl">PRICE:</span>
-          <span class="price-val">${priceText}</span>
+        <div class="barcode-wrap">
+          ${barcodeSVG}
         </div>
       </div>
     `;
@@ -33,24 +58,31 @@ export function generateStickerSheetHTML(
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Print Product Stickers - ${product.sku} (${safeCopies} Copies)</title>
+  <title>Print Label 50x30mm - ${safeSku} (${safeCopies} Copies)</title>
   <style>
-    @media print {
-      body { margin: 0; padding: 0; background: #fff; }
-      @page { size: auto; margin: 3mm; }
-      .no-print { display: none !important; }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+
+    @page {
+      size: 50mm 30mm;
+      margin: 0mm;
+    }
+
+    html, body {
       margin: 0;
       padding: 12px;
       background: #f1f5f9;
-      color: #0f172a;
+      color: #000000;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     }
+
     .top-actions {
       display: flex;
       align-items: center;
-      justify-content: justify-between;
+      justify-content: space-between;
       gap: 12px;
       margin-bottom: 16px;
       padding: 12px 18px;
@@ -63,6 +95,12 @@ export function generateStickerSheetHTML(
       font-size: 13px;
       font-weight: 800;
       color: #0f172a;
+    }
+    .sub-info {
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 600;
+      margin-top: 2px;
     }
     .btn-group {
       display: flex;
@@ -96,99 +134,186 @@ export function generateStickerSheetHTML(
     .close-btn:hover {
       background: #cbd5e1;
     }
+
     .sticker-grid {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       justify-content: flex-start;
     }
+
+    /* Exact 50mm x 30mm Label Card */
     .sticker-card {
-      width: 55mm;
-      height: 35mm;
-      box-sizing: border-box;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 5px 8px;
+      width: 50mm;
+      height: 30mm;
+      max-width: 50mm;
+      max-height: 30mm;
+      padding: 1.2mm 2mm 1mm 2mm;
       background: #ffffff;
+      border: 1px dashed #94a3b8;
+      border-radius: 3px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      page-break-inside: avoid;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-    }
-    .store-name {
-      font-size: 8px;
-      font-weight: 800;
-      color: #475569;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 2px;
-      white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
-    .product-name {
-      font-size: 11px;
+
+    .store-name {
+      font-size: 6.4pt;
       font-weight: 800;
       color: #0f172a;
-      line-height: 1.2;
-      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+      border-bottom: 0.5pt solid #cbd5e1;
+      padding-bottom: 0.4mm;
+      line-height: 1.1;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      flex-shrink: 0;
+    }
+    .store-name-sm {
+      font-size: 5.5pt;
+      letter-spacing: 0.1px;
+      line-height: 1.08;
+    }
+    .store-name-xs {
+      font-size: 4.8pt;
+      letter-spacing: 0;
+      line-height: 1.05;
+    }
+
+    .product-name {
+      font-size: 7.8pt;
+      font-weight: 800;
+      color: #000000;
+      line-height: 1.12;
+      margin-top: 0.3mm;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+      word-break: break-word;
+      max-height: 5.8mm;
+      flex-shrink: 0;
     }
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 8.5px;
-      font-family: monospace;
-      color: #334155;
-      font-weight: bold;
-      margin-top: 2px;
-    }
-    .barcode-graphic {
-      font-family: "Courier New", Courier, monospace;
-      font-size: 13px;
-      letter-spacing: 2px;
-      font-weight: 900;
-      text-align: center;
-      color: #0f172a;
-      line-height: 1;
-      margin: 1px 0;
-      user-select: none;
-    }
-    .price-box {
-      background: #0f172a;
-      color: #ffffff;
-      padding: 2px 6px;
-      border-radius: 4px;
+
+    .sku-price-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 1.5mm;
+      margin-top: 0.3mm;
+      flex-shrink: 0;
     }
-    .price-lbl {
-      font-size: 7.5px;
+
+    .sku-text {
+      font-size: 6.3pt;
+      font-family: "Courier New", Courier, monospace;
+      color: #0f172a;
       font-weight: 700;
-      opacity: 0.85;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
     }
-    .price-val {
-      font-size: 12px;
+
+    .price-pill {
+      background: #000000;
+      color: #ffffff;
+      padding: 0.4mm 1.4mm;
+      border-radius: 2px;
+      font-size: 7.2pt;
       font-weight: 900;
-      font-family: monospace;
-      color: #fef08a;
+      font-family: "Courier New", Courier, monospace;
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1.1;
+    }
+
+    .barcode-wrap {
+      width: 100%;
+      height: 9.8mm;
+      max-height: 9.8mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      margin-top: 0.3mm;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .barcode-wrap svg {
+      max-width: 100% !important;
+      max-height: 100% !important;
+      width: auto !important;
+      height: auto !important;
+      display: block !important;
+      shape-rendering: crispEdges !important;
+    }
+
+    @media print {
+      @page {
+        size: 50mm 30mm;
+        margin: 0mm;
+      }
+
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 50mm !important;
+        background: #ffffff !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .sticker-grid {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
+      }
+
+      .sticker-card {
+        width: 50mm !important;
+        height: 30mm !important;
+        max-width: 50mm !important;
+        max-height: 30mm !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: hidden !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+
+      .sticker-card:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
     }
   </style>
 </head>
 <body>
   <div class="no-print top-actions">
-    <div class="title-info">
-      Sticker Sheet Preview: ${product.name} (${safeCopies} Copies)
+    <div>
+      <div class="title-info">
+        Label Print Ready (50mm &times; 30mm): ${safeName} (${safeCopies} ${safeCopies === 1 ? 'Copy' : 'Copies'})
+      </div>
+      <div class="sub-info">
+        Barcode Format: CODE 128 (${safeBarcode}) &middot; Set printer paper size to 50mm &times; 30mm (Margins: None)
+      </div>
     </div>
     <div class="btn-group">
-      <button class="print-btn" onclick="window.print()">🖨️ Print All ${safeCopies} Stickers</button>
-      <button class="close-btn" onclick="window.close()">Close Window</button>
+      <button class="print-btn" onclick="window.print()">Print ${safeCopies} Label${safeCopies > 1 ? 's' : ''}</button>
+      <button class="close-btn" onclick="window.close()">Close</button>
     </div>
   </div>
   <div class="sticker-grid">
@@ -212,6 +337,7 @@ export function printProductSticker(
 ): boolean {
   const html = generateStickerSheetHTML(product, settings, copies);
 
+  // Strategy 1: Open standalone Blob window so @page { size: 50mm 30mm; margin: 0; } is respected
   try {
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
@@ -225,7 +351,42 @@ export function printProductSticker(
     console.warn('Blob window.open blocked:', err);
   }
 
-  // Fallback: window.print() on current page
+  // Strategy 2: Hidden iframe print (also isolates @page { size: 50mm 30mm; margin: 0; } from A4 styles)
+  try {
+    const existing = document.getElementById('sticker-print-iframe');
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
+    }
+    const iframe = document.createElement('iframe');
+    iframe.id = 'sticker-print-iframe';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(html);
+      doc.close();
+      setTimeout(() => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } catch (e) {
+          window.print();
+        }
+      }, 350);
+      return true;
+    }
+  } catch (err) {
+    console.warn('Sticker iframe fallback failed:', err);
+  }
+
+  // Final Fallback: window.print() on current page
   try {
     window.print();
     return true;
@@ -245,7 +406,7 @@ export function downloadStickerHTML(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Stickers_${product.sku}_${copies}pcs.html`;
+  a.download = `Stickers_50x30mm_${product.sku}_${copies}pcs.html`;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => {

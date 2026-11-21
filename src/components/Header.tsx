@@ -49,11 +49,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenChange
     <header className="sticky top-0 z-40 bg-white border-b border-[#EADBCE] text-slate-900 shadow-xs">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
         {/* Left: Mobile Menu Toggle & Brand */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           {onToggleMobileMenu && (
             <button
               onClick={onToggleMobileMenu}
-              className="md:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-[#FEFAF3] cursor-pointer"
+              className="md:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-[#FEFAF3] cursor-pointer shrink-0"
               aria-label="Toggle menu"
             >
               <Menu className="w-5 h-5" />
@@ -68,8 +68,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenChange
             )}
           </div>
 
-          <div>
-            <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight truncate" title={settings.businessName}>
               {settings.businessName}
             </h1>
             <p className="text-[11px] text-slate-500 hidden sm:block truncate max-w-xs md:max-w-md">
@@ -79,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleMobileMenu, onOpenChange
         </div>
 
         {/* Right Actions: Sync, Status, User */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {/* Realtime Database status */}
           <div
             className={`flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg font-semibold border transition-all ${

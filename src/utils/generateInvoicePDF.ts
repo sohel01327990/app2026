@@ -72,33 +72,55 @@ export function downloadInvoicePDF(
 
     if (format === 'thermal') {
       const pageWidth = 80;
-      let y = 8;
+      const thermalMaxWidth = pageWidth - 8; // 72mm usable width
+      let y = 6;
 
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      doc.text(settings.businessName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 5;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.5);
-      doc.text(settings.tagline, pageWidth / 2, y, { align: 'center' });
-      y += 4;
-      doc.text(settings.address, pageWidth / 2, y, { align: 'center' });
-      y += 3.5;
-      doc.text(`Phone: ${settings.phone}`, pageWidth / 2, y, { align: 'center' });
-      y += 3.5;
-      doc.setFont('helvetica', 'bold');
-      doc.text(`BIN / VAT: ${settings.taxId}`, pageWidth / 2, y, { align: 'center' });
-      y += 4;
-
+      // Top status badge on its own row so it never overlaps long store names
       const isPaid = invoice.dueAmount <= 0;
       doc.setDrawColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
       doc.setLineWidth(0.5);
-      doc.roundedRect(pageWidth - 25, 6, 21, 6.5, 1, 1, 'S');
+      doc.roundedRect(pageWidth - 25, y, 21, 6, 1, 1, 'S');
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
+      doc.setFontSize(7.5);
       doc.setTextColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
-      doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 14.5, 10.5, { align: 'center' });
+      doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 14.5, y + 4.2, { align: 'center' });
       doc.setTextColor(0, 0, 0);
+
+      y += 10.5;
+
+      const thermalBizUpper = (settings.businessName || '').trim().toUpperCase();
+      doc.setFont('helvetica', 'bold');
+      let tBizFont = 10.5;
+      doc.setFontSize(tBizFont);
+      if (doc.getTextWidth(thermalBizUpper) > thermalMaxWidth) {
+        tBizFont = 9.5;
+        doc.setFontSize(tBizFont);
+      }
+      const tBizLines: string[] = doc.splitTextToSize(thermalBizUpper, thermalMaxWidth);
+      doc.text(tBizLines, pageWidth / 2, y, { align: 'center' });
+      y += tBizLines.length * (tBizFont * 0.42) + 1;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      if (settings.tagline?.trim()) {
+        const tTagLines: string[] = doc.splitTextToSize(settings.tagline.trim(), thermalMaxWidth);
+        doc.text(tTagLines, pageWidth / 2, y, { align: 'center' });
+        y += tTagLines.length * 3.4 + 0.5;
+      }
+      if (settings.address?.trim()) {
+        const tAddrLines: string[] = doc.splitTextToSize(settings.address.trim(), thermalMaxWidth);
+        doc.text(tAddrLines, pageWidth / 2, y, { align: 'center' });
+        y += tAddrLines.length * 3.4 + 0.5;
+      }
+      if (settings.phone?.trim()) {
+        const tPhoneLines: string[] = doc.splitTextToSize(`Phone: ${settings.phone.trim()}`, thermalMaxWidth);
+        doc.text(tPhoneLines, pageWidth / 2, y, { align: 'center' });
+        y += tPhoneLines.length * 3.4 + 0.5;
+      }
+      doc.setFont('helvetica', 'bold');
+      const tTaxLines: string[] = doc.splitTextToSize(`BIN / VAT: ${settings.taxId || 'N/A'}`, thermalMaxWidth);
+      doc.text(tTaxLines, pageWidth / 2, y, { align: 'center' });
+      y += tTaxLines.length * 3.4 + 1.5;
 
       doc.setLineDashPattern([1, 1], 0);
       doc.setDrawColor(120, 120, 120);
@@ -216,44 +238,95 @@ export function downloadInvoicePDF(
       doc.setFillColor(196, 154, 69); // #C49A45
       doc.rect(0, 0, pageWidth, 5, 'F');
 
+      // Reserve explicit column boundaries so long store names never overlap SALES INVOICE badge
+      const rightBoxWidth = 61;
+      const rightBoxX = pageWidth - 14 - rightBoxWidth; // 135mm
+      const leftMaxWidth = rightBoxX - 14 - 8; // 113mm usable width with 8mm gap
+
+      const bizNameUpper = (settings.businessName || '').trim().toUpperCase();
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(18);
+      let bizFontSize = 18;
+      doc.setFontSize(bizFontSize);
+      if (doc.getTextWidth(bizNameUpper) > leftMaxWidth) {
+        bizFontSize = 14.5;
+        doc.setFontSize(bizFontSize);
+        if (doc.getTextWidth(bizNameUpper) > leftMaxWidth * 1.9) {
+          bizFontSize = 13;
+          doc.setFontSize(bizFontSize);
+        }
+      }
+
+      const bizLines: string[] = doc.splitTextToSize(bizNameUpper, leftMaxWidth);
+      const bizLineHeight = bizFontSize * 0.41;
+
+      let leftY = y + 4.5;
       doc.setTextColor(15, 23, 42);
-      doc.text(settings.businessName.toUpperCase(), 14, y + 4);
+      doc.text(bizLines, 14, leftY);
+      leftY += (bizLines.length - 1) * bizLineHeight + 5.2;
+
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
       doc.setTextColor(71, 85, 105);
-      doc.text(settings.tagline, 14, y + 9);
-      doc.text(settings.address, 14, y + 14);
-      doc.text(`Phone: ${settings.phone}  |  Email: ${settings.email}`, 14, y + 18.5);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`Trade License & VAT BIN: ${settings.taxId}`, 14, y + 23);
 
+      if (settings.tagline?.trim()) {
+        const tagLines: string[] = doc.splitTextToSize(settings.tagline.trim(), leftMaxWidth);
+        doc.text(tagLines, 14, leftY);
+        leftY += tagLines.length * 4.2 + 0.6;
+      }
+
+      if (settings.address?.trim()) {
+        const addrLines: string[] = doc.splitTextToSize(settings.address.trim(), leftMaxWidth);
+        doc.text(addrLines, 14, leftY);
+        leftY += addrLines.length * 4.2 + 0.6;
+      }
+
+      const contactStr = [
+        settings.phone?.trim() ? `Phone: ${settings.phone.trim()}` : '',
+        settings.email?.trim() ? `Email: ${settings.email.trim()}` : '',
+      ]
+        .filter(Boolean)
+        .join('  |  ');
+
+      if (contactStr) {
+        const contactLines: string[] = doc.splitTextToSize(contactStr, leftMaxWidth);
+        doc.text(contactLines, 14, leftY);
+        leftY += contactLines.length * 4.2 + 0.6;
+      }
+
+      doc.setFont('helvetica', 'bold');
+      const taxLines: string[] = doc.splitTextToSize(
+        `Trade License & VAT BIN: ${settings.taxId || ''}`,
+        leftMaxWidth
+      );
+      doc.text(taxLines, 14, leftY);
+      leftY += taxLines.length * 4.2;
+
+      // Right column: SALES INVOICE badge + Invoice metadata
       doc.setFillColor(196, 154, 69);
-      doc.roundedRect(pageWidth - 75, y, 61, 9, 1.5, 1.5, 'F');
+      doc.roundedRect(rightBoxX, y, rightBoxWidth, 9, 1.5, 1.5, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(11);
       doc.setTextColor(255, 255, 255);
-      doc.text('SALES INVOICE', pageWidth - 44.5, y + 6.2, { align: 'center' });
+      doc.text('SALES INVOICE', rightBoxX + rightBoxWidth / 2, y + 6.2, { align: 'center' });
 
       const isPaid = invoice.dueAmount <= 0;
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
       doc.setTextColor(71, 85, 105);
-      doc.text(`Invoice No:`, pageWidth - 75, y + 14);
+      doc.text(`Invoice No:`, rightBoxX, y + 14.5);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(15, 23, 42);
-      doc.text(invoice.id, pageWidth - 14, y + 14, { align: 'right' });
+      doc.text(invoice.id, pageWidth - 14, y + 14.5, { align: 'right' });
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(71, 85, 105);
-      doc.text(`Date:`, pageWidth - 75, y + 19);
-      doc.text(new Date(invoice.createdAt).toLocaleDateString(), pageWidth - 14, y + 19, { align: 'right' });
-      doc.text(`Status:`, pageWidth - 75, y + 24);
+      doc.text(`Date:`, rightBoxX, y + 19.5);
+      doc.text(new Date(invoice.createdAt).toLocaleDateString(), pageWidth - 14, y + 19.5, { align: 'right' });
+      doc.text(`Status:`, rightBoxX, y + 24.5);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
-      doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 14, y + 24, { align: 'right' });
+      doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 14, y + 24.5, { align: 'right' });
 
-      y += 30;
+      y = Math.max(leftY + 3, y + 29);
       doc.setDrawColor(226, 232, 240);
       doc.line(14, y, pageWidth - 14, y);
       y += 5;
@@ -480,11 +553,14 @@ export function generateInvoiceHTML(
       margin-bottom: 16px;
     }
     .biz-name {
-      font-size: ${isThermal ? '18px' : '22px'};
+      font-size: ${isThermal ? '16px' : '20px'};
       font-weight: 800;
       color: #0f172a;
       margin: 0;
       text-transform: uppercase;
+      line-height: 1.25;
+      word-break: break-word;
+      overflow-wrap: break-word;
     }
     .meta-box {
       background: #f8fafc;
@@ -545,16 +621,16 @@ export function generateInvoiceHTML(
   <div class="invoice-card">
     <div class="header-bar">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
-        <div>
+        <div style="flex: 1; min-width: 0;">
           ${settings.logoUrl ? `<img src="${settings.logoUrl}" style="height: 44px; max-width: 140px; object-fit: contain; margin-bottom: 6px; display: block;" alt="Shop Logo" />` : ''}
           <h1 class="biz-name">${settings.businessName}</h1>
-          <div style="font-size: 11px; color: #475569; margin-top: 4px; line-height: 1.4;">
+          <div style="font-size: 11px; color: #475569; margin-top: 4px; line-height: 1.4; word-break: break-word;">
             ${settings.tagline}<br>
             ${settings.address} &middot; Phone: ${settings.phone}<br>
             Trade License / VAT BIN: ${settings.taxId}
           </div>
         </div>
-        <div style="text-align: right;">
+        <div style="text-align: right; flex-shrink: 0;">
           <div style="display: inline-block; padding: 4px 12px; background: #0f172a; color: #ffffff; font-weight: bold; font-size: 11px; text-transform: uppercase; border-radius: 4px; margin-bottom: 6px;">
             COMMERCIAL INVOICE
           </div>
@@ -793,14 +869,14 @@ export function printDailyReportSafely(data: DailyReportPrintParams) {
   </style>
 </head>
 <body>
-  <div class="header">
-    <div>
-      <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800;">${data.settings.businessName}</h2>
+  <div class="header" style="gap: 16px;">
+    <div style="flex: 1; min-width: 0;">
+      <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800; word-break: break-word;">${data.settings.businessName}</h2>
       <p style="margin: 0; color: #475569; font-size: 11px;">${data.settings.tagline || ''}</p>
       <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${data.settings.address} &middot; Phone: ${data.settings.phone}</p>
       <p style="margin: 2px 0 0 0; font-weight: bold; font-size: 11px;">Trade License / BIN: ${data.settings.taxId || 'N/A'}</p>
     </div>
-    <div style="text-align: right;">
+    <div style="text-align: right; flex-shrink: 0;">
       <span style="display: inline-block; background: #0f172a; color: white; font-weight: bold; padding: 4px 10px; border-radius: 4px; font-size: 11px;">DAILY FINANCIAL REPORT</span>
       <p style="margin: 6px 0 0 0; font-weight: bold; font-size: 12px;">Date: ${data.selectedDate}</p>
       <p style="margin: 2px 0 0 0; font-size: 10px; color: #64748b;">Generated: ${new Date().toLocaleString()}</p>
@@ -1019,14 +1095,14 @@ export function printMonthlyReportSafely(data: MonthlyReportPrintParams) {
   </style>
 </head>
 <body>
-  <div class="header">
-    <div>
-      <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800;">${data.settings.businessName}</h2>
+  <div class="header" style="gap: 16px;">
+    <div style="flex: 1; min-width: 0;">
+      <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800; word-break: break-word;">${data.settings.businessName}</h2>
       <p style="margin: 0; color: #475569; font-size: 11px;">${data.settings.tagline || ''}</p>
       <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${data.settings.address} &middot; Phone: ${data.settings.phone}</p>
       <p style="margin: 2px 0 0 0; font-weight: bold; font-size: 11px;">Trade License / BIN: ${data.settings.taxId || 'N/A'}</p>
     </div>
-    <div style="text-align: right;">
+    <div style="text-align: right; flex-shrink: 0;">
       <span style="display: inline-block; background: #0f172a; color: white; font-weight: bold; padding: 4px 10px; border-radius: 4px; font-size: 11px;">MONTHLY FINANCIAL STATEMENT</span>
       <p style="margin: 6px 0 0 0; font-weight: bold; font-size: 12px; color: #c49a45;">Range: ${data.startMonth} to ${data.endMonth}</p>
       <p style="margin: 2px 0 0 0; font-size: 10px; color: #64748b;">Generated: ${new Date().toLocaleString()}</p>
@@ -1211,13 +1287,13 @@ export function printBestProductReportSafely(data: {
   </style>
 </head>
 <body>
-  <div class="header">
-    <div>
-      <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800;">${data.settings.businessName}</h2>
+  <div class="header" style="gap: 16px;">
+    <div style="flex: 1; min-width: 0;">
+      <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800; word-break: break-word;">${data.settings.businessName}</h2>
       <p style="margin: 0; color: #475569; font-size: 11px;">${data.settings.tagline || ''}</p>
       <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${data.settings.address} &middot; Phone: ${data.settings.phone}</p>
     </div>
-    <div style="text-align: right;">
+    <div style="text-align: right; flex-shrink: 0;">
       <span style="display: inline-block; background: #c49a45; color: white; font-weight: bold; padding: 4px 10px; border-radius: 4px; font-size: 11px;">BEST PRODUCT ANALYTICS REPORT</span>
       <p style="margin: 6px 0 0 0; font-weight: bold; font-size: 11px; color: #0f172a;">Period: ${data.startDate} to ${data.endDate}</p>
       <p style="margin: 2px 0 0 0; font-size: 10px; color: #64748b;">Generated: ${new Date().toLocaleString()}</p>

@@ -2,7 +2,8 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { usePOS } from '../../context/POSContext';
 import { Product, MaterialUnit, StockAdjustment } from '../../types';
 import { printProductSticker, downloadStickerHTML } from '../../utils/printProductSticker';
-import { cleanItemName } from '../../utils/currencyAndWords';
+import { cleanItemName, formatCurrencyAmount } from '../../utils/currencyAndWords';
+import { BarcodeSVG } from './BarcodeSVG';
 import {
   Boxes,
   Plus,
@@ -1228,49 +1229,57 @@ export const InventoryModule: React.FC = () => {
 
             {/* Live Sticker Preview Card */}
             <div className="p-4 bg-[#FEFAF3] border border-[#EADBCE] rounded-2xl flex flex-col items-center justify-center">
-              <span className="text-[10px] uppercase font-bold text-slate-400 mb-2">Live Sticker Preview (55mm x 35mm)</span>
-              
-              <div className="w-64 bg-white border-2 border-slate-800 rounded-xl p-3 shadow-md space-y-2 text-left">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-1">
-                  <span className="text-[10px] font-extrabold uppercase text-slate-600 tracking-wider truncate max-w-[150px]">
-                    {settings.businessName}
-                  </span>
-                  <span className="text-[9px] font-mono font-bold bg-amber-100 text-[#C49A45] px-1.5 py-0.5 rounded">
-                    STICKER
+              <span className="text-[10px] uppercase font-bold text-slate-400 mb-2">
+                Live Sticker Preview (50mm &times; 30mm)
+              </span>
+
+              <div className="w-[270px] bg-white border-2 border-slate-800 rounded-xl px-3 py-2 shadow-md flex flex-col justify-between text-left space-y-1.5 overflow-hidden">
+                <div className="border-b border-slate-200 pb-1">
+                  <span
+                    className={`font-extrabold uppercase text-slate-800 tracking-tight block leading-tight break-words ${
+                      (settings.businessName || '').trim().length > 52
+                        ? 'text-[8px]'
+                        : (settings.businessName || '').trim().length > 28
+                        ? 'text-[9px]'
+                        : 'text-[10px]'
+                    }`}
+                  >
+                    {settings.businessName || 'STORE LABEL'}
                   </span>
                 </div>
 
                 <div>
-                  <label className="text-[9px] uppercase text-slate-400 font-bold block">Material Name:</label>
-                  <strong className="text-sm font-extrabold text-slate-900 block leading-tight">
+                  <strong className="text-xs font-extrabold text-slate-900 block leading-snug line-clamp-2">
                     {cleanItemName(selectedStickerProduct.name)}
                   </strong>
                 </div>
 
-                <div className="flex justify-between items-end pt-1">
-                  <div>
-                    <label className="text-[9px] uppercase text-slate-400 font-bold block">SKU / Code:</label>
-                    <span className="font-mono font-bold text-xs text-[#C49A45] block">
-                      {selectedStickerProduct.sku}
+                <div className="flex justify-between items-center gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-[11px] text-[#856324] block truncate">
+                      SKU: {selectedStickerProduct.sku}
                     </span>
-                    {selectedStickerProduct.barcode && (
-                      <span className="text-[10px] font-mono text-slate-500 block">
-                        BC: {selectedStickerProduct.barcode}
-                      </span>
-                    )}
                   </div>
 
-                  <div className="text-right bg-slate-900 text-white px-2.5 py-1 rounded-lg">
-                    <span className="text-[8px] uppercase font-bold block text-amber-300">Selling Price</span>
-                    <span className="font-mono font-extrabold text-sm text-yellow-300">
-                      {settings.currencySymbol}{selectedStickerProduct.regularPrice.toLocaleString()}
-                      {selectedStickerProduct.unit ? <span className="text-[10px] text-slate-300 font-normal">/{selectedStickerProduct.unit}</span> : ''}
+                  <div className="text-right bg-slate-900 text-white px-2 py-0.5 rounded-md shrink-0">
+                    <span className="font-mono font-extrabold text-xs text-yellow-300 whitespace-nowrap">
+                      {settings.currencySymbol}
+                      {formatCurrencyAmount(selectedStickerProduct.regularPrice)}
+                      {selectedStickerProduct.unit ? (
+                        <span className="text-[9px] text-slate-300 font-normal">/{selectedStickerProduct.unit}</span>
+                      ) : (
+                        ''
+                      )}
                     </span>
                   </div>
                 </div>
 
-                <div className="text-center font-mono text-[11px] font-black tracking-widest text-slate-800 pt-1 border-t border-slate-200 select-none">
-                  ||||| | ||||| |||| ||||| ||
+                <div className="pt-1 border-t border-slate-200 bg-white flex items-center justify-center">
+                  <BarcodeSVG
+                    value={(selectedStickerProduct.barcode || selectedStickerProduct.sku || '').trim()}
+                    height={30}
+                    fontSize={10}
+                  />
                 </div>
               </div>
             </div>
@@ -1349,38 +1358,47 @@ export const InventoryModule: React.FC = () => {
         </div>
       )}
 
-      {/* Hidden DOM Printable Sticker Area for instant window.print() */}
+      {/* Hidden DOM Printable Sticker Area for instant window.print() fallback */}
       {selectedStickerProduct && (
-        <div id="printable-sticker-area" className="hidden print:block p-2">
-          <div className="flex flex-wrap gap-3">
-            {Array.from({ length: Math.max(1, Math.min(stickerCopies, 100)) }).map((_, idx) => (
+        <div id="printable-sticker-area" className="hidden print:block p-0">
+          {Array.from({ length: Math.max(1, Math.min(stickerCopies, 100)) }).map((_, idx) => (
+            <div
+              key={idx}
+              className="w-[50mm] h-[30mm] px-[2mm] py-[1.2mm] bg-white flex flex-col justify-between text-left box-border font-sans overflow-hidden break-inside-avoid break-after-page last:break-after-auto"
+            >
               <div
-                key={idx}
-                className="w-[55mm] h-[35mm] border border-slate-400 rounded-md p-2 bg-white flex flex-col justify-between text-left box-border font-sans break-inside-avoid"
+                className={`font-extrabold text-slate-900 uppercase border-b border-slate-300 pb-[0.4mm] leading-[1.08] break-words ${
+                  (settings.businessName || '').trim().length > 52
+                    ? 'text-[4.8pt]'
+                    : (settings.businessName || '').trim().length > 28
+                    ? 'text-[5.5pt]'
+                    : 'text-[6.4pt]'
+                }`}
               >
-                <div className="text-[8px] font-extrabold text-slate-700 uppercase border-b border-slate-300 pb-0.5 truncate">
-                  {settings.businessName || 'STORE LABEL'}
-                </div>
-                <div className="text-xs font-black text-slate-900 leading-tight">
-                  {cleanItemName(selectedStickerProduct.name)}
-                </div>
-                <div className="flex justify-between text-[8px] font-mono font-bold text-slate-800">
-                  <span>SKU: {selectedStickerProduct.sku}</span>
-                  {selectedStickerProduct.barcode && <span>BC: {selectedStickerProduct.barcode}</span>}
-                </div>
-                <div className="font-mono text-center text-xs font-bold tracking-widest text-slate-900 select-none">
-                  ||||| | ||||| |||| ||||| ||
-                </div>
-                <div className="bg-slate-900 text-white px-2 py-0.5 rounded flex items-center justify-between">
-                  <span className="text-[7px] font-bold">PRICE:</span>
-                  <span className="font-mono font-extrabold text-xs text-yellow-300">
-                    {settings.currencySymbol}{selectedStickerProduct.regularPrice.toLocaleString()}
-                    {selectedStickerProduct.unit ? `/${selectedStickerProduct.unit}` : ''}
-                  </span>
-                </div>
+                {settings.businessName || 'STORE LABEL'}
               </div>
-            ))}
-          </div>
+              <div className="text-[7.8pt] font-extrabold text-black leading-[1.12] line-clamp-2 overflow-hidden">
+                {cleanItemName(selectedStickerProduct.name)}
+              </div>
+              <div className="flex justify-between items-center gap-1">
+                <span className="text-[6.3pt] font-mono font-bold text-slate-900 truncate">
+                  SKU: {selectedStickerProduct.sku}
+                </span>
+                <span className="bg-black text-white px-[1.4mm] py-[0.4mm] rounded-xs font-mono font-extrabold text-[7.2pt] whitespace-nowrap shrink-0 leading-none">
+                  {settings.currencySymbol}
+                  {formatCurrencyAmount(selectedStickerProduct.regularPrice)}
+                  {selectedStickerProduct.unit ? `/${selectedStickerProduct.unit}` : ''}
+                </span>
+              </div>
+              <div className="w-full h-[9.8mm] flex items-center justify-center bg-white overflow-hidden">
+                <BarcodeSVG
+                  value={(selectedStickerProduct.barcode || selectedStickerProduct.sku || '').trim()}
+                  height={24}
+                  fontSize={8.5}
+                />
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>

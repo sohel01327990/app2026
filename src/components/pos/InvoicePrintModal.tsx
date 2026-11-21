@@ -155,21 +155,21 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
             /* A4 Full Corporate Layout */
             <div id="printable-invoice-area" className="w-[680px] bg-white p-8 border border-[#EADBCE] shadow-sm rounded-2xl text-xs space-y-4 paper-a4">
               {/* Header Letterhead */}
-              <div className="flex justify-between items-start border-b-2 border-slate-900 pb-4">
-                <div>
-                  <div className="flex items-center gap-2 text-slate-900 font-extrabold text-lg">
+              <div className="flex justify-between items-start gap-4 border-b-2 border-slate-900 pb-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start gap-2 text-slate-900 font-extrabold text-base sm:text-lg leading-snug">
                     {settings.logoUrl ? (
-                      <img src={settings.logoUrl} alt="Logo" className="w-8 h-8 object-contain rounded" />
+                      <img src={settings.logoUrl} alt="Logo" className="w-8 h-8 object-contain rounded shrink-0 mt-0.5" />
                     ) : (
-                      <Building2 className="w-6 h-6 text-[#C49A45]" />
+                      <Building2 className="w-6 h-6 text-[#C49A45] shrink-0 mt-0.5" />
                     )}
-                    <span>{settings.businessName}</span>
+                    <span className="break-words">{settings.businessName}</span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-0.5">{settings.tagline}</p>
-                  <p className="text-xs text-slate-600">{settings.address} &middot; Phone: {settings.phone}</p>
-                  <p className="text-xs font-bold text-slate-700 mt-1">Trade License / VAT BIN: {settings.taxId}</p>
+                  <p className="text-xs text-slate-600 mt-1 break-words">{settings.tagline}</p>
+                  <p className="text-xs text-slate-600 break-words">{settings.address} &middot; Phone: {settings.phone}</p>
+                  <p className="text-xs font-bold text-slate-700 mt-1 break-words">Trade License / VAT BIN: {settings.taxId}</p>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs uppercase rounded mb-1">
                     COMMERCIAL INVOICE
                   </span>
@@ -300,8 +300,8 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
             /* Thermal POS 80mm Receipt */
             <div id="printable-invoice-area" className="w-[300px] bg-white p-4 border border-slate-300 shadow-sm rounded-xl font-mono text-[11px] text-black space-y-2 thermal-80mm">
               <div className="text-center pb-2 border-b border-black border-dashed">
-                <h4 className="font-bold text-sm uppercase">{settings.businessName}</h4>
-                <p className="text-[10px]">{settings.tagline}</p>
+                <h4 className="font-bold text-sm uppercase leading-snug break-words">{settings.businessName}</h4>
+                <p className="text-[10px] break-words">{settings.tagline}</p>
                 <p className="text-[10px]">{settings.phone}</p>
                 <p className="text-[10px]">VAT/BIN: {settings.taxId}</p>
               </div>
