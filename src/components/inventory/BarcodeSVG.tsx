@@ -3,15 +3,21 @@ import JsBarcode from 'jsbarcode';
 
 interface BarcodeSVGProps {
   value: string;
+  width?: number;
   height?: number;
   fontSize?: number;
+  marginLeft?: number;
+  marginRight?: number;
   className?: string;
 }
 
 export const BarcodeSVG: React.FC<BarcodeSVGProps> = ({
   value,
+  width,
   height = 32,
   fontSize = 10,
+  marginLeft = 8,
+  marginRight = 8,
   className = '',
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -22,13 +28,14 @@ export const BarcodeSVG: React.FC<BarcodeSVGProps> = ({
 
     const code = (value || '').trim() || '000000000000';
     const isPureNumericEven = /^\d+$/.test(code) && code.length % 2 === 0;
-    const barWidth = isPureNumericEven
+    const computedBarWidth = isPureNumericEven
       ? code.length <= 12
         ? 1.5
         : 1.25
       : code.length <= 10
       ? 1.3
       : 1.05;
+    const barWidth = width ?? computedBarWidth;
 
     try {
       JsBarcode(el, code, {
@@ -46,8 +53,8 @@ export const BarcodeSVG: React.FC<BarcodeSVGProps> = ({
         textMargin: 1,
         marginTop: 1,
         marginBottom: 0,
-        marginLeft: 8,
-        marginRight: 8,
+        marginLeft,
+        marginRight,
       });
     } catch {
       const safeAscii = code.replace(/[^\x20-\x7E]/g, '') || '000000';
@@ -56,7 +63,7 @@ export const BarcodeSVG: React.FC<BarcodeSVGProps> = ({
           format: 'CODE128',
           lineColor: '#000000',
           background: '#ffffff',
-          width: 1.2,
+          width: width ?? 1.2,
           height,
           displayValue: true,
           fontSize,
@@ -66,7 +73,7 @@ export const BarcodeSVG: React.FC<BarcodeSVGProps> = ({
         console.warn('Barcode SVG render error:', err);
       }
     }
-  }, [value, height, fontSize]);
+  }, [value, width, height, fontSize, marginLeft, marginRight]);
 
   return (
     <svg

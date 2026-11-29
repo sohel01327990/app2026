@@ -49,8 +49,11 @@ export function downloadInvoicePDF(
   settings: CompanySettings,
   format: 'a4' | 'thermal' = 'a4'
 ): PDFDownloadResult {
+  const isDefaultQuotation = invoice.id.startsWith('DEFAULT-');
   const filename =
-    format === 'thermal'
+    isDefaultQuotation
+      ? `Quotation_${invoice.id}.pdf`
+      : format === 'thermal'
       ? `Receipt_${invoice.id}.pdf`
       : `Invoice_${invoice.id}.pdf`;
 
@@ -75,18 +78,27 @@ export function downloadInvoicePDF(
       const thermalMaxWidth = pageWidth - 8; // 72mm usable width
       let y = 6;
 
-      // Top status badge on its own row so it never overlaps long store names
-      const isPaid = invoice.dueAmount <= 0;
-      doc.setDrawColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
-      doc.setLineWidth(0.5);
-      doc.roundedRect(pageWidth - 25, y, 21, 6, 1, 1, 'S');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.5);
-      doc.setTextColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
-      doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 14.5, y + 4.2, { align: 'center' });
-      doc.setTextColor(0, 0, 0);
+      if (isDefaultQuotation) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(220, 38, 38);
+        doc.text('QUOTATION', pageWidth / 2, y + 3, { align: 'center' });
+        doc.setTextColor(0, 0, 0);
+        y += 7;
+      } else {
+        // Top status badge on its own row so it never overlaps long store names
+        const isPaid = invoice.dueAmount <= 0;
+        doc.setDrawColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
+        doc.setLineWidth(0.5);
+        doc.roundedRect(pageWidth - 25, y, 21, 6, 1, 1, 'S');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
+        doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 14.5, y + 4.2, { align: 'center' });
+        doc.setTextColor(0, 0, 0);
 
-      y += 10.5;
+        y += 10.5;
+      }
 
       const thermalBizUpper = (settings.businessName || '').trim().toUpperCase();
       doc.setFont('helvetica', 'bold');
@@ -181,25 +193,28 @@ export function downloadInvoicePDF(
       doc.setFontSize(8.5);
       doc.text('Grand Total:', 4, y);
       doc.text(`${invoice.grandTotal.toLocaleString()} ${settings.currencySymbol}`, pageWidth - 4, y, { align: 'right' });
-      y += 4.5;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(22, 163, 74);
-      doc.text('Amount Paid:', 4, y);
-      doc.text(`${invoice.totalPaid.toLocaleString()} ${settings.currencySymbol}`, pageWidth - 4, y, { align: 'right' });
-      doc.setTextColor(0, 0, 0);
-      y += 4;
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(invoice.dueAmount > 0 ? 225 : 22, invoice.dueAmount > 0 ? 29 : 163, invoice.dueAmount > 0 ? 72 : 74);
-      doc.text('Remaining Due:', 4, y);
-      doc.text(
-        invoice.dueAmount > 0
-          ? `${invoice.dueAmount.toLocaleString()} ${settings.currencySymbol}`
-          : `0 ${settings.currencySymbol} (PAID)`,
-        pageWidth - 4,
-        y,
-        { align: 'right' }
-      );
+
+      if (!isDefaultQuotation) {
+        y += 4.5;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(22, 163, 74);
+        doc.text('Amount Paid:', 4, y);
+        doc.text(`${invoice.totalPaid.toLocaleString()} ${settings.currencySymbol}`, pageWidth - 4, y, { align: 'right' });
+        doc.setTextColor(0, 0, 0);
+        y += 4;
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(invoice.dueAmount > 0 ? 225 : 22, invoice.dueAmount > 0 ? 29 : 163, invoice.dueAmount > 0 ? 72 : 74);
+        doc.text('Remaining Due:', 4, y);
+        doc.text(
+          invoice.dueAmount > 0
+            ? `${invoice.dueAmount.toLocaleString()} ${settings.currencySymbol}`
+            : `0 ${settings.currencySymbol} (PAID)`,
+          pageWidth - 4,
+          y,
+          { align: 'right' }
+        );
+      }
 
       y += 6;
       doc.setLineDashPattern([1, 1], 0);
@@ -207,19 +222,21 @@ export function downloadInvoicePDF(
       doc.line(4, y, pageWidth - 4, y);
       y += 4;
 
-      const thermalTerms = getEffectiveInvoiceTerms(settings);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text('TERMS & CONDITIONS:', 4, y);
-      y += 3.5;
+      if (!isDefaultQuotation) {
+        const thermalTerms = getEffectiveInvoiceTerms(settings);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text('TERMS & CONDITIONS:', 4, y);
+        y += 3.5;
 
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6.5);
-      doc.setTextColor(71, 85, 105);
-      const thermalTermsLines = doc.splitTextToSize(thermalTerms, pageWidth - 8);
-      doc.text(thermalTermsLines.slice(0, 5), 4, y);
-      y += thermalTermsLines.slice(0, 5).length * 3 + 3;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.5);
+        doc.setTextColor(71, 85, 105);
+        const thermalTermsLines = doc.splitTextToSize(thermalTerms, pageWidth - 8);
+        doc.text(thermalTermsLines.slice(0, 5), 4, y);
+        y += thermalTermsLines.slice(0, 5).length * 3 + 3;
+      }
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7);
@@ -301,32 +318,46 @@ export function downloadInvoicePDF(
       doc.text(taxLines, 14, leftY);
       leftY += taxLines.length * 4.2;
 
-      // Right column: SALES INVOICE badge + Invoice metadata
-      doc.setFillColor(196, 154, 69);
-      doc.roundedRect(rightBoxX, y, rightBoxWidth, 9, 1.5, 1.5, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(11);
-      doc.setTextColor(255, 255, 255);
-      doc.text('SALES INVOICE', rightBoxX + rightBoxWidth / 2, y + 6.2, { align: 'center' });
+      // Right column: SALES INVOICE badge + Invoice metadata (omits badge & Status for DEFAULT quotations)
+      if (!isDefaultQuotation) {
+        doc.setFillColor(196, 154, 69);
+        doc.roundedRect(rightBoxX, y, rightBoxWidth, 9, 1.5, 1.5, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(255, 255, 255);
+        doc.text('SALES INVOICE', rightBoxX + rightBoxWidth / 2, y + 6.2, { align: 'center' });
 
-      const isPaid = invoice.dueAmount <= 0;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Invoice No:`, rightBoxX, y + 14.5);
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(15, 23, 42);
-      doc.text(invoice.id, pageWidth - 14, y + 14.5, { align: 'right' });
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Date:`, rightBoxX, y + 19.5);
-      doc.text(new Date(invoice.createdAt).toLocaleDateString(), pageWidth - 14, y + 19.5, { align: 'right' });
-      doc.text(`Status:`, rightBoxX, y + 24.5);
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
-      doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 14, y + 24.5, { align: 'right' });
+        const isPaid = invoice.dueAmount <= 0;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(71, 85, 105);
+        doc.text(`Invoice No:`, rightBoxX, y + 14.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text(invoice.id, pageWidth - 14, y + 14.5, { align: 'right' });
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        doc.text(`Date:`, rightBoxX, y + 19.5);
+        doc.text(new Date(invoice.createdAt).toLocaleDateString(), pageWidth - 14, y + 19.5, { align: 'right' });
+        doc.text(`Status:`, rightBoxX, y + 24.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
+        doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 14, y + 24.5, { align: 'right' });
+      } else {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(71, 85, 105);
+        doc.text(`Invoice No:`, rightBoxX, y + 5.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text(invoice.id, pageWidth - 14, y + 5.5, { align: 'right' });
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        doc.text(`Date:`, rightBoxX, y + 11);
+        doc.text(new Date(invoice.createdAt).toLocaleDateString(), pageWidth - 14, y + 11, { align: 'right' });
+      }
 
-      y = Math.max(leftY + 3, y + 29);
+      y = Math.max(leftY + 3, y + (isDefaultQuotation ? 16 : 29));
       doc.setDrawColor(226, 232, 240);
       doc.line(14, y, pageWidth - 14, y);
       y += 5;
@@ -360,18 +391,18 @@ export function downloadInvoicePDF(
       doc.setTextColor(71, 85, 105);
       doc.text(`Terminal ID: ${invoice.deviceId}`, pageWidth - 18, y + 17, { align: 'right' });
 
-      y += 26;
+      y += isDefaultQuotation ? 24 : 26;
 
       if (invoice.id.startsWith('DEFAULT-')) {
         doc.setFillColor(254, 242, 242);
-        doc.roundedRect(14, y, pageWidth - 28, 8, 1, 1, 'F');
+        doc.roundedRect(14, y, pageWidth - 28, 5, 1, 1, 'F');
         doc.setDrawColor(254, 202, 202);
-        doc.roundedRect(14, y, pageWidth - 28, 8, 1, 1, 'S');
+        doc.roundedRect(14, y, pageWidth - 28, 5, 1, 1, 'S');
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(8.5);
         doc.setTextColor(220, 38, 38);
-        doc.text('QUOTATION', pageWidth / 2, y + 5.5, { align: 'center' });
-        y += 11;
+        doc.text('QUOTATION', pageWidth / 2, y + 3.6, { align: 'center' });
+        y += 6.5;
       }
 
       const tableData = invoice.items.map((it, idx) => [
@@ -425,56 +456,68 @@ export function downloadInvoicePDF(
       doc.text('Grand Total:', summaryStartX, y + 22);
       doc.text(`${curr} ${formatCurrencyAmount(invoice.grandTotal)}`, pageWidth - 14, y + 22, { align: 'right' });
 
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(22, 163, 74);
-      doc.text('Amount Paid:', summaryStartX, y + 27);
-      doc.text(`${curr} ${formatCurrencyAmount(invoice.totalPaid)}`, pageWidth - 14, y + 27, { align: 'right' });
+      if (!isDefaultQuotation) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(22, 163, 74);
+        doc.text('Amount Paid:', summaryStartX, y + 27);
+        doc.text(`${curr} ${formatCurrencyAmount(invoice.totalPaid)}`, pageWidth - 14, y + 27, { align: 'right' });
 
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(invoice.dueAmount > 0 ? 225 : 22, invoice.dueAmount > 0 ? 29 : 163, invoice.dueAmount > 0 ? 72 : 74);
-      doc.text('Remaining Due:', summaryStartX, y + 32);
-      doc.text(
-        invoice.dueAmount > 0
-          ? `${curr} ${formatCurrencyAmount(invoice.dueAmount)}`
-          : `${curr} 0.000`,
-        pageWidth - 14,
-        y + 32,
-        { align: 'right' }
-      );
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(invoice.dueAmount > 0 ? 225 : 22, invoice.dueAmount > 0 ? 29 : 163, invoice.dueAmount > 0 ? 72 : 74);
+        doc.text('Remaining Due:', summaryStartX, y + 32);
+        doc.text(
+          invoice.dueAmount > 0
+            ? `${curr} ${formatCurrencyAmount(invoice.dueAmount)}`
+            : `${curr} 0.000`,
+          pageWidth - 14,
+          y + 32,
+          { align: 'right' }
+        );
 
-      // Amount Paid in Words
-      y += 37;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text('Amount Paid in Words:', 14, y);
-      doc.setFont('helvetica', 'italic');
-      doc.text(numberToWords(invoice.totalPaid, curr), 52, y);
+        // Amount Paid in Words
+        y += 37;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(71, 85, 105);
+        doc.text('Amount Paid in Words:', 14, y);
+        doc.setFont('helvetica', 'italic');
+        doc.text(numberToWords(invoice.totalPaid, curr), 52, y);
 
-      // Terms & Conditions block in A4 PDF
-      const termsText = getEffectiveInvoiceTerms(settings);
-      const termsY = Math.max(y + 36, 210);
+        // Terms & Conditions block in A4 PDF
+        const termsText = getEffectiveInvoiceTerms(settings);
+        const termsY = Math.max(y + 36, 210);
 
-      doc.setFillColor(254, 250, 243);
-      doc.roundedRect(14, termsY, pageWidth - 28, 24, 1.5, 1.5, 'F');
-      doc.setDrawColor(234, 219, 206);
-      doc.roundedRect(14, termsY, pageWidth - 28, 24, 1.5, 1.5, 'S');
+        doc.setFillColor(254, 250, 243);
+        doc.roundedRect(14, termsY, pageWidth - 28, 24, 1.5, 1.5, 'F');
+        doc.setDrawColor(234, 219, 206);
+        doc.roundedRect(14, termsY, pageWidth - 28, 24, 1.5, 1.5, 'S');
 
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(196, 154, 69);
-      doc.text('TERMS & CONDITIONS:', 18, termsY + 5.5);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(196, 154, 69);
+        doc.text('TERMS & CONDITIONS:', 18, termsY + 5.5);
 
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.5);
-      doc.setTextColor(71, 85, 105);
-      const termsLines = doc.splitTextToSize(termsText, pageWidth - 36);
-      doc.text(termsLines.slice(0, 5), 18, termsY + 10.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(71, 85, 105);
+        const termsLines = doc.splitTextToSize(termsText, pageWidth - 36);
+        doc.text(termsLines.slice(0, 5), 18, termsY + 10.5);
 
-      // Signature lines
-      const sigY = termsY + 36;
-      if (sigY < 280) {
+        const sigY = termsY + 36;
+        if (sigY < 280) {
+          doc.setDrawColor(203, 213, 225);
+          doc.line(18, sigY, 68, sigY);
+          doc.line(pageWidth - 68, sigY, pageWidth - 18, sigY);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          doc.text('Customer Signature', 43, sigY + 4, { align: 'center' });
+          doc.text('Authorized Signatory', pageWidth - 43, sigY + 4, { align: 'center' });
+        }
+      } else {
+        const sigY = Math.min(Math.max(y + 42, 215), 270);
         doc.setDrawColor(203, 213, 225);
         doc.line(18, sigY, 68, sigY);
         doc.line(pageWidth - 68, sigY, pageWidth - 18, sigY);
@@ -504,6 +547,7 @@ export function generateInvoiceHTML(
   format: 'a4' | 'thermal' = 'a4'
 ): string {
   const isThermal = format === 'thermal';
+  const isDefaultQuotation = invoice.id.startsWith('DEFAULT-');
   const rows = invoice.items
     .map(
       (it, idx) => `
@@ -631,14 +675,16 @@ export function generateInvoiceHTML(
           </div>
         </div>
         <div style="text-align: right; flex-shrink: 0;">
+          ${!isDefaultQuotation ? `
           <div style="display: inline-block; padding: 4px 12px; background: #0f172a; color: #ffffff; font-weight: bold; font-size: 11px; text-transform: uppercase; border-radius: 4px; margin-bottom: 6px;">
             COMMERCIAL INVOICE
-          </div>
+          </div>` : ''}
           <div style="font-size: 12px; color: #334155; font-family: monospace;"><strong>Invoice #:</strong> ${invoice.id}</div>
           <div style="font-size: 11px; color: #64748b;"><strong>Date:</strong> ${new Date(invoice.createdAt).toLocaleDateString()}</div>
+          ${!isDefaultQuotation ? `
           <div style="font-size: 11px; font-weight: bold; text-transform: uppercase; margin-top: 4px; color: ${invoice.dueAmount <= 0 ? '#16a34a' : '#e11d48'};">
             STATUS: ${invoice.dueAmount <= 0 ? 'PAID' : 'UNPAID'}
-          </div>
+          </div>` : ''}
         </div>
       </div>
     </div>
@@ -651,14 +697,14 @@ export function generateInvoiceHTML(
         </div>
         <div style="text-align: right;">
           <strong>Customer:</strong> ${invoice.customerName}<br>
-          <strong>Phone:</strong> ${invoice.customerPhone || 'N/A'}<br>
-          <strong>Status:</strong> <span style="color: ${invoice.dueAmount <= 0 ? '#16a34a' : '#e11d48'}; font-weight: bold;">${invoice.dueAmount <= 0 ? 'PAID' : 'UNPAID'}</span>
+          <strong>Phone:</strong> ${invoice.customerPhone || 'N/A'}${!isDefaultQuotation ? `<br>
+          <strong>Status:</strong> <span style="color: ${invoice.dueAmount <= 0 ? '#16a34a' : '#e11d48'}; font-weight: bold;">${invoice.dueAmount <= 0 ? 'PAID' : 'UNPAID'}</span>` : ''}
         </div>
       </div>
     </div>
     ${invoice.id.startsWith('DEFAULT-') ? `
-    <div style="width: 100%; padding: 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; text-align: center; margin-bottom: 16px;">
-      <h2 style="margin: 0; font-size: 16px; font-weight: 800; color: #dc2626; letter-spacing: 2px; text-transform: uppercase;">
+    <div style="width: 100%; box-sizing: border-box; padding: 3px 8px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 5px; text-align: center; margin-bottom: 10px;">
+      <h2 style="margin: 0; font-size: 11px; line-height: 1.2; font-weight: 800; color: #dc2626; letter-spacing: 2px; text-transform: uppercase;">
         QUOTATION
       </h2>
     </div>
@@ -694,6 +740,7 @@ export function generateInvoiceHTML(
         <td style="text-align: right;">Grand Total:</td>
         <td style="text-align: right; white-space: nowrap;">${settings.currencySymbol} ${formatCurrencyAmount(invoice.grandTotal)}</td>
       </tr>
+      ${!isDefaultQuotation ? `
       <tr>
         <td style="text-align: right; color: #16a34a; font-weight: bold;">Amount Paid:</td>
         <td style="text-align: right; color: #16a34a; font-weight: bold; white-space: nowrap;">${settings.currencySymbol} ${formatCurrencyAmount(invoice.totalPaid)}</td>
@@ -705,16 +752,17 @@ export function generateInvoiceHTML(
         <td style="text-align: right; font-weight: bold; color: ${invoice.dueAmount > 0 ? '#e11d48' : '#16a34a'}; white-space: nowrap;">
           ${invoice.dueAmount > 0 ? `${settings.currencySymbol} ${formatCurrencyAmount(invoice.dueAmount)}` : `${settings.currencySymbol} 0.000`}
         </td>
-      </tr>
+      </tr>` : ''}
     </table>
 
+    ${!isDefaultQuotation ? `
     <div style="margin-top: 10px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: ${isThermal ? '9.5px' : '10.5px'}; color: #334155;">
       <strong>Amount Paid in Words:</strong> <span style="font-style: italic; font-family: monospace;">${numberToWords(invoice.totalPaid, settings.currencySymbol)}</span>
     </div>
     <div style="margin-top: 20px; padding: 12px 14px; background: #FEFAF3; border: 1px solid #EADBCE; border-radius: 8px; font-size: ${isThermal ? '10px' : '11px'}; color: #475569; line-height: 1.5;">
       <strong style="color: #1e293b; display: block; margin-bottom: 4px; font-size: 11px; text-transform: uppercase;">Terms & Conditions:</strong>
       <div style="white-space: pre-line;">${getEffectiveInvoiceTerms(settings)}</div>
-    </div>
+    </div>` : ''}
     ${
       !isThermal
         ? `<div style="display: flex; justify-content: space-between; margin-top: 40px; padding-top: 10px; font-size: 11px; color: #64748b; text-align: center;">

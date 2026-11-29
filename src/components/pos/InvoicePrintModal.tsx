@@ -30,6 +30,7 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
 
   const effectiveTotal = getEffectiveInvoiceRevenue(invoice);
   const totalReturned = invoice.returns?.reduce((s, r) => s + r.totalRefunded, 0) || 0;
+  const isDefaultQuotation = invoice.id.startsWith('DEFAULT-');
 
   // Direct high-fidelity print showing all computer printers via isolated iframe
   const handlePrint = React.useCallback(() => {
@@ -65,7 +66,9 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
   };
 
   const handleCopySummary = () => {
-    const text = `Invoice #${invoice.id}\nStore: ${settings.businessName}\nCustomer: ${invoice.customerName}\nGrand Total: ${settings.currencySymbol}${formatCurrencyAmount(effectiveTotal)}\nPaid: ${settings.currencySymbol}${formatCurrencyAmount(invoice.totalPaid)}\nDue: ${settings.currencySymbol}${formatCurrencyAmount(invoice.dueAmount)}`;
+    const text = isDefaultQuotation
+      ? `Quotation #${invoice.id}\nStore: ${settings.businessName}\nCustomer: ${invoice.customerName}\nGrand Total: ${settings.currencySymbol}${formatCurrencyAmount(effectiveTotal)}`
+      : `Invoice #${invoice.id}\nStore: ${settings.businessName}\nCustomer: ${invoice.customerName}\nGrand Total: ${settings.currencySymbol}${formatCurrencyAmount(effectiveTotal)}\nPaid: ${settings.currencySymbol}${formatCurrencyAmount(invoice.totalPaid)}\nDue: ${settings.currencySymbol}${formatCurrencyAmount(invoice.dueAmount)}`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -170,17 +173,21 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
                   <p className="text-xs font-bold text-slate-700 mt-1 break-words">Trade License / VAT BIN: {settings.taxId}</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs uppercase rounded mb-1">
-                    COMMERCIAL INVOICE
-                  </span>
+                  {!isDefaultQuotation && (
+                    <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs uppercase rounded mb-1">
+                      COMMERCIAL INVOICE
+                    </span>
+                  )}
                   <p className="text-xs text-slate-700 font-mono">Invoice #: <strong>{invoice.id}</strong></p>
                   <p className="text-xs text-slate-600">Date: {new Date(invoice.createdAt).toLocaleDateString()}</p>
-                  <p className="text-xs font-bold uppercase mt-1">
-                    Status:{' '}
-                    <span className={invoice.dueAmount <= 0 ? 'text-emerald-700' : 'text-rose-600'}>
-                      {invoice.dueAmount <= 0 ? 'PAID' : 'UNPAID'}
-                    </span>
-                  </p>
+                  {!isDefaultQuotation && (
+                    <p className="text-xs font-bold uppercase mt-1">
+                      Status:{' '}
+                      <span className={invoice.dueAmount <= 0 ? 'text-emerald-700' : 'text-rose-600'}>
+                        {invoice.dueAmount <= 0 ? 'PAID' : 'UNPAID'}
+                      </span>
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -200,8 +207,8 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
 
               {/* QUOTATION H2 Banner for DEFAULT Invoices */}
               {invoice.id.startsWith('DEFAULT-') && (
-                <div className="w-full py-2.5 bg-red-50 border border-red-200 rounded-xl text-center shadow-2xs">
-                  <h2 className="text-base font-extrabold text-red-600 tracking-widest uppercase">
+                <div className="w-full py-1 bg-red-50 border border-red-200 rounded-lg text-center">
+                  <h2 className="text-xs font-extrabold text-red-600 tracking-[0.2em] uppercase leading-tight">
                     QUOTATION
                   </h2>
                 </div>
@@ -237,14 +244,16 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
               {/* Totals Section */}
               <div className="grid grid-cols-2 gap-4 pt-3 border-t border-slate-200">
                 <div className="text-xs text-slate-600 space-y-1">
-                  <div className="p-2.5 rounded-xl bg-[#FEFAF3] border border-[#EADBCE]">
-                    <span className="font-bold text-slate-800 text-[11px] block uppercase tracking-wider mb-1">
-                      Terms & Conditions:
-                    </span>
-                    <p className="whitespace-pre-line text-[10.5px] leading-relaxed text-slate-600 font-sans">
-                      {getEffectiveInvoiceTerms(settings)}
-                    </p>
-                  </div>
+                  {!isDefaultQuotation && (
+                    <div className="p-2.5 rounded-xl bg-[#FEFAF3] border border-[#EADBCE]">
+                      <span className="font-bold text-slate-800 text-[11px] block uppercase tracking-wider mb-1">
+                        Terms & Conditions:
+                      </span>
+                      <p className="whitespace-pre-line text-[10.5px] leading-relaxed text-slate-600 font-sans">
+                        {getEffectiveInvoiceTerms(settings)}
+                      </p>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1 text-xs text-right">
                   <div className="flex justify-between text-slate-600">
@@ -271,24 +280,30 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
                     <span className="shrink-0 pr-3">Grand Total:</span>
                     <span className="font-mono text-slate-900 whitespace-nowrap tabular-nums text-right">{settings.currencySymbol} {formatCurrencyAmount(effectiveTotal)}</span>
                   </div>
-                  <div className="flex justify-between items-center font-semibold text-emerald-700">
-                    <span className="shrink-0 pr-3">Amount Paid:</span>
-                    <span className="font-mono whitespace-nowrap tabular-nums text-right">{settings.currencySymbol} {formatCurrencyAmount(invoice.totalPaid)}</span>
-                  </div>
-                  <div className={`flex justify-between items-center font-bold ${invoice.dueAmount > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                    <span className="shrink-0 pr-3">Remaining Due:</span>
-                    <span className="font-mono whitespace-nowrap tabular-nums text-right">
-                      {invoice.dueAmount > 0 ? `${settings.currencySymbol} ${formatCurrencyAmount(invoice.dueAmount)}` : `${settings.currencySymbol} 0.000`}
-                    </span>
-                  </div>
+                  {!isDefaultQuotation && (
+                    <>
+                      <div className="flex justify-between items-center font-semibold text-emerald-700">
+                        <span className="shrink-0 pr-3">Amount Paid:</span>
+                        <span className="font-mono whitespace-nowrap tabular-nums text-right">{settings.currencySymbol} {formatCurrencyAmount(invoice.totalPaid)}</span>
+                      </div>
+                      <div className={`flex justify-between items-center font-bold ${invoice.dueAmount > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                        <span className="shrink-0 pr-3">Remaining Due:</span>
+                        <span className="font-mono whitespace-nowrap tabular-nums text-right">
+                          {invoice.dueAmount > 0 ? `${settings.currencySymbol} ${formatCurrencyAmount(invoice.dueAmount)}` : `${settings.currencySymbol} 0.000`}
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
               {/* Amount Paid in Words */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-                <span className="font-bold text-slate-900">Amount Paid in Words:</span>
-                <span className="font-italic font-medium text-slate-800 font-mono">{numberToWords(invoice.totalPaid, settings.currencySymbol)}</span>
-              </div>
+              {!isDefaultQuotation && (
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                  <span className="font-bold text-slate-900">Amount Paid in Words:</span>
+                  <span className="font-italic font-medium text-slate-800 font-mono">{numberToWords(invoice.totalPaid, settings.currencySymbol)}</span>
+                </div>
+              )}
 
               {/* Signatures */}
               <div className="flex justify-between pt-12 mt-6 text-center text-xs text-slate-500 border-t border-slate-100">
@@ -321,6 +336,12 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
                 </div>
               </div>
 
+              {isDefaultQuotation && (
+                <div className="py-0.5 text-center font-bold text-[10px] tracking-widest uppercase text-red-600 bg-red-50 border border-red-200 rounded leading-tight">
+                  QUOTATION
+                </div>
+              )}
+
               <div className="py-1 border-b border-black border-dashed space-y-1">
                 {invoice.items.map((it, idx) => (
                   <div key={idx} className="flex justify-between">
@@ -338,26 +359,32 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
                   <span className="shrink-0 pr-2">Grand Total:</span>
                   <span className="font-bold whitespace-nowrap tabular-nums text-right">{settings.currencySymbol} {effectiveTotal.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="shrink-0 pr-2">Amount Paid:</span>
-                  <span className="whitespace-nowrap tabular-nums text-right">{settings.currencySymbol} {invoice.totalPaid.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center font-bold">
-                  <span className="shrink-0 pr-2">Remaining Due:</span>
-                  <span className="whitespace-nowrap tabular-nums text-right">{invoice.dueAmount > 0 ? `${settings.currencySymbol} ${invoice.dueAmount.toLocaleString()}` : `${settings.currencySymbol} 0`}</span>
-                </div>
-                <div className="flex justify-between items-center font-bold pt-0.5">
-                  <span className="shrink-0 pr-2">Status:</span>
-                  <span className={invoice.dueAmount <= 0 ? 'text-emerald-700' : 'text-rose-600'}>
-                    {invoice.dueAmount <= 0 ? 'PAID' : 'UNPAID'}
-                  </span>
-                </div>
+                {!isDefaultQuotation && (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <span className="shrink-0 pr-2">Amount Paid:</span>
+                      <span className="whitespace-nowrap tabular-nums text-right">{settings.currencySymbol} {invoice.totalPaid.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center font-bold">
+                      <span className="shrink-0 pr-2">Remaining Due:</span>
+                      <span className="whitespace-nowrap tabular-nums text-right">{invoice.dueAmount > 0 ? `${settings.currencySymbol} ${invoice.dueAmount.toLocaleString()}` : `${settings.currencySymbol} 0`}</span>
+                    </div>
+                    <div className="flex justify-between items-center font-bold pt-0.5">
+                      <span className="shrink-0 pr-2">Status:</span>
+                      <span className={invoice.dueAmount <= 0 ? 'text-emerald-700' : 'text-rose-600'}>
+                        {invoice.dueAmount <= 0 ? 'PAID' : 'UNPAID'}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
 
-              <div className="py-2 border-b border-black border-dashed text-[8.5px] text-gray-700 leading-tight space-y-1">
-                <span className="font-bold block uppercase text-[9px] text-black">Terms & Conditions:</span>
-                <p className="whitespace-pre-line">{getEffectiveInvoiceTerms(settings)}</p>
-              </div>
+              {!isDefaultQuotation && (
+                <div className="py-2 border-b border-black border-dashed text-[8.5px] text-gray-700 leading-tight space-y-1">
+                  <span className="font-bold block uppercase text-[9px] text-black">Terms & Conditions:</span>
+                  <p className="whitespace-pre-line">{getEffectiveInvoiceTerms(settings)}</p>
+                </div>
+              )}
 
               <div className="text-center pt-2 text-[9px] text-gray-600 font-bold">
                 *** THANK YOU FOR YOUR BUSINESS ***

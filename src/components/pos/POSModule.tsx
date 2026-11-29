@@ -634,21 +634,21 @@ export const POSModule: React.FC = () => {
                           setSelectedProductIndex(idx);
                         }}
                         onDoubleClick={() => handleAddToCart(prod, 1)}
-                        className={`transition-colors cursor-pointer select-none ${
+                        className={`group transition-colors cursor-pointer select-none hover:bg-[#FF653F] hover:text-white ${
                           isSelected
-                            ? 'bg-[#2563eb] text-white font-medium hover:bg-[#1d4ed8]'
+                            ? 'bg-[#2563eb] text-white font-medium'
                             : isZeroStock
-                            ? 'bg-rose-50/40 hover:bg-rose-50 text-slate-800'
+                            ? 'bg-rose-50/40 text-slate-800'
                             : idx % 2 === 0
-                            ? 'bg-white hover:bg-amber-50/50 text-slate-800'
-                            : 'bg-[#FAF8F5] hover:bg-amber-50/50 text-slate-800'
+                            ? 'bg-white text-slate-800'
+                            : 'bg-[#FAF8F5] text-slate-800'
                         }`}
                       >
                         {/* Code Column with active selection indicator arrow ▸ */}
                         <td className="py-1.5 px-1 sm:px-2.5 border-r border-slate-300/60 font-mono font-bold whitespace-nowrap overflow-hidden" title={prod.sku}>
                           <span className="flex items-center gap-0.5 sm:gap-1 min-w-0">
                             {isSelected ? (
-                              <span className="text-amber-300 font-black shrink-0">▸</span>
+                              <span className="text-amber-300 group-hover:text-white font-black shrink-0">▸</span>
                             ) : (
                               <span className="hidden sm:inline-block w-2.5 shrink-0"></span>
                             )}
@@ -669,7 +669,7 @@ export const POSModule: React.FC = () => {
 
                         {/* Min Tk Column */}
                         <td className="py-1.5 px-1 sm:px-2.5 border-r border-slate-300/60 text-right font-mono text-[10px] sm:text-xs whitespace-nowrap truncate tabular-nums">
-                          <span className={isSelected ? 'text-blue-100 font-bold' : 'text-slate-700 font-bold'}>
+                          <span className={`${isSelected ? 'text-blue-100 font-bold' : 'text-slate-700 font-bold'} group-hover:text-white`}>
                             {settings.currencySymbol}{Number(prod.minSellingPrice).toFixed(3)}
                           </span>
                         </td>
@@ -677,12 +677,12 @@ export const POSModule: React.FC = () => {
                         {/* Stock Column */}
                         <td className="py-1.5 px-1 sm:px-2 border-r border-slate-300/60 text-center font-mono whitespace-nowrap overflow-hidden">
                           {isZeroStock ? (
-                            <span className="inline-block max-w-full truncate px-1 sm:px-1.5 py-0.5 rounded text-[9.5px] sm:text-[11px] font-black bg-rose-600 text-white shadow-2xs" title="Stock Out (0)">
+                            <span className="inline-block max-w-full truncate px-1 sm:px-1.5 py-0.5 rounded text-[9.5px] sm:text-[11px] font-black bg-rose-600 text-white group-hover:bg-white group-hover:text-rose-700 shadow-2xs" title="Stock Out (0)">
                               Stock Out
                             </span>
                           ) : (
                             <span
-                              className={`inline-block max-w-full truncate px-1 sm:px-1.5 py-0.5 rounded text-[9.5px] sm:text-[11px] font-bold ${
+                              className={`inline-block max-w-full truncate px-1 sm:px-1.5 py-0.5 rounded text-[9.5px] sm:text-[11px] font-bold group-hover:bg-white/25 group-hover:text-white ${
                                 isSelected
                                   ? 'bg-white/20 text-white'
                                   : isLowStock
@@ -704,12 +704,12 @@ export const POSModule: React.FC = () => {
                               e.stopPropagation();
                               handleAddToCart(prod, 1);
                             }}
-                            className={`px-1 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-md shadow-2xs transition-transform active:scale-95 cursor-pointer max-w-full truncate ${
+                            className={`px-1 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-md shadow-2xs transition-all active:scale-95 cursor-pointer max-w-full truncate ${
                               isZeroStock
-                                ? 'bg-rose-100 text-rose-700 hover:bg-rose-200 border border-rose-300 font-black'
+                                ? 'bg-rose-100 text-rose-700 hover:bg-rose-200 border border-rose-300 font-black group-hover:bg-white group-hover:text-rose-700 group-hover:border-white'
                                 : isSelected
-                                ? 'bg-white text-[#2563eb] hover:bg-blue-50'
-                                : 'bg-[#C49A45] text-white hover:bg-[#a88235]'
+                                ? 'bg-white text-[#2563eb] hover:bg-blue-50 group-hover:text-[#FF653F]'
+                                : 'bg-[#C49A45] text-white hover:bg-[#a88235] group-hover:bg-white group-hover:text-[#FF653F]'
                             }`}
                             title={isZeroStock ? 'Stock Out - Cannot add to invoice' : '+ Add to cart'}
                           >

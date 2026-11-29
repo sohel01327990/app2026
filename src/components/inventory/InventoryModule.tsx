@@ -1230,18 +1230,18 @@ export const InventoryModule: React.FC = () => {
             {/* Live Sticker Preview Card */}
             <div className="p-4 bg-[#FEFAF3] border border-[#EADBCE] rounded-2xl flex flex-col items-center justify-center">
               <span className="text-[10px] uppercase font-bold text-slate-400 mb-2">
-                Live Sticker Preview (50mm &times; 30mm)
+                Live Sticker Preview (38mm &times; 25mm)
               </span>
 
-              <div className="w-[270px] bg-white border-2 border-slate-800 rounded-xl px-3 py-2 shadow-md flex flex-col justify-between text-left space-y-1.5 overflow-hidden">
+              <div className="w-[250px] bg-white border-2 border-slate-800 rounded-xl px-2.5 py-2 shadow-md flex flex-col justify-between text-left space-y-1 overflow-hidden">
                 <div className="border-b border-slate-200 pb-1">
                   <span
                     className={`font-extrabold uppercase text-slate-800 tracking-tight block leading-tight break-words ${
-                      (settings.businessName || '').trim().length > 52
-                        ? 'text-[8px]'
-                        : (settings.businessName || '').trim().length > 28
-                        ? 'text-[9px]'
-                        : 'text-[10px]'
+                      (settings.businessName || '').trim().length > 42
+                        ? 'text-[7.5px]'
+                        : (settings.businessName || '').trim().length > 24
+                        ? 'text-[8.5px]'
+                        : 'text-[9.5px]'
                     }`}
                   >
                     {settings.businessName || 'STORE LABEL'}
@@ -1249,36 +1249,33 @@ export const InventoryModule: React.FC = () => {
                 </div>
 
                 <div>
-                  <strong className="text-xs font-extrabold text-slate-900 block leading-snug line-clamp-2">
+                  <strong className="text-[11px] font-extrabold text-slate-900 block leading-snug line-clamp-2">
                     {cleanItemName(selectedStickerProduct.name)}
                   </strong>
                 </div>
 
-                <div className="flex justify-between items-center gap-2">
-                  <div className="min-w-0">
-                    <span className="font-mono font-bold text-[11px] text-[#856324] block truncate">
-                      SKU: {selectedStickerProduct.sku}
-                    </span>
+                <div className="space-y-0.5">
+                  <div className="font-sans font-black text-[13px] text-slate-900 leading-tight break-words">
+                    SKU: {selectedStickerProduct.sku}
                   </div>
-
-                  <div className="text-right bg-slate-900 text-white px-2 py-0.5 rounded-md shrink-0">
-                    <span className="font-mono font-extrabold text-xs text-yellow-300 whitespace-nowrap">
-                      {settings.currencySymbol}
-                      {formatCurrencyAmount(selectedStickerProduct.regularPrice)}
-                      {selectedStickerProduct.unit ? (
-                        <span className="text-[9px] text-slate-300 font-normal">/{selectedStickerProduct.unit}</span>
-                      ) : (
-                        ''
-                      )}
-                    </span>
+                  <div className="font-sans font-black text-[16px] text-slate-900 leading-tight whitespace-nowrap">
+                    {settings.currencySymbol}
+                    {formatCurrencyAmount(selectedStickerProduct.regularPrice)}
+                    {selectedStickerProduct.unit ? (
+                      <span className="text-[11px] text-slate-700 font-bold">/{selectedStickerProduct.unit}</span>
+                    ) : (
+                      ''
+                    )}
                   </div>
                 </div>
 
                 <div className="pt-1 border-t border-slate-200 bg-white flex items-center justify-center">
                   <BarcodeSVG
                     value={(selectedStickerProduct.barcode || selectedStickerProduct.sku || '').trim()}
-                    height={30}
-                    fontSize={10}
+                    height={24}
+                    fontSize={9.5}
+                    marginLeft={6}
+                    marginRight={6}
                   />
                 </div>
               </div>
@@ -1364,37 +1361,42 @@ export const InventoryModule: React.FC = () => {
           {Array.from({ length: Math.max(1, Math.min(stickerCopies, 100)) }).map((_, idx) => (
             <div
               key={idx}
-              className="w-[50mm] h-[30mm] px-[2mm] py-[1.2mm] bg-white flex flex-col justify-between text-left box-border font-sans overflow-hidden break-inside-avoid break-after-page last:break-after-auto"
+              className="w-[38mm] h-[25mm] px-[1.3mm] pt-[0.7mm] pb-[0.6mm] bg-white flex flex-col justify-between text-left box-border font-sans overflow-hidden break-inside-avoid break-after-page last:break-after-auto"
             >
               <div
-                className={`font-extrabold text-slate-900 uppercase border-b border-slate-300 pb-[0.4mm] leading-[1.08] break-words ${
-                  (settings.businessName || '').trim().length > 52
-                    ? 'text-[4.8pt]'
-                    : (settings.businessName || '').trim().length > 28
-                    ? 'text-[5.5pt]'
-                    : 'text-[6.4pt]'
+                className={`font-extrabold text-slate-900 uppercase border-b border-slate-300 pb-[0.25mm] leading-[1.05] break-words ${
+                  (settings.businessName || '').trim().length > 42
+                    ? 'text-[4.1pt]'
+                    : (settings.businessName || '').trim().length > 24
+                    ? 'text-[4.6pt]'
+                    : 'text-[5.3pt]'
                 }`}
               >
                 {settings.businessName || 'STORE LABEL'}
               </div>
-              <div className="text-[7.8pt] font-extrabold text-black leading-[1.12] line-clamp-2 overflow-hidden">
+              <div className="text-[6.2pt] font-extrabold text-black leading-[1.08] max-h-[4.8mm] line-clamp-2 overflow-hidden">
                 {cleanItemName(selectedStickerProduct.name)}
               </div>
-              <div className="flex justify-between items-center gap-1">
-                <span className="text-[6.3pt] font-mono font-bold text-slate-900 truncate">
-                  SKU: {selectedStickerProduct.sku}
-                </span>
-                <span className="bg-black text-white px-[1.4mm] py-[0.4mm] rounded-xs font-mono font-extrabold text-[7.2pt] whitespace-nowrap shrink-0 leading-none">
-                  {settings.currencySymbol}
-                  {formatCurrencyAmount(selectedStickerProduct.regularPrice)}
-                  {selectedStickerProduct.unit ? `/${selectedStickerProduct.unit}` : ''}
-                </span>
+              <div className="text-[7.6pt] font-sans font-black text-black leading-[1.08] tracking-tight break-words">
+                SKU: {selectedStickerProduct.sku}
               </div>
-              <div className="w-full h-[9.8mm] flex items-center justify-center bg-white overflow-hidden">
+              <div className="text-[9.2pt] font-sans font-black text-black leading-[1.05] whitespace-nowrap">
+                {settings.currencySymbol}
+                {formatCurrencyAmount(selectedStickerProduct.regularPrice)}
+                {selectedStickerProduct.unit ? (
+                  <span className="text-[6.6pt] font-bold text-slate-800">/{selectedStickerProduct.unit}</span>
+                ) : (
+                  ''
+                )}
+              </div>
+              <div className="w-full h-[7.8mm] flex items-center justify-center bg-white overflow-hidden">
                 <BarcodeSVG
                   value={(selectedStickerProduct.barcode || selectedStickerProduct.sku || '').trim()}
-                  height={24}
-                  fontSize={8.5}
+                  width={1.2}
+                  height={18}
+                  fontSize={8}
+                  marginLeft={6}
+                  marginRight={6}
                 />
               </div>
             </div>
