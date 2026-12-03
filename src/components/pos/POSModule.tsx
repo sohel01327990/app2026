@@ -634,7 +634,7 @@ export const POSModule: React.FC = () => {
                           setSelectedProductIndex(idx);
                         }}
                         onDoubleClick={() => handleAddToCart(prod, 1)}
-                        className={`group transition-colors cursor-pointer select-none hover:bg-[#FF653F] hover:text-white ${
+                        className={`group table-row-hover cursor-pointer select-none ${
                           isSelected
                             ? 'bg-[#2563eb] text-white font-medium'
                             : isZeroStock

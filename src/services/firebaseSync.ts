@@ -26,6 +26,7 @@ import {
   ProfitAnalyticsRecord,
   CashWithdrawal,
   VendorCategory,
+  UnitOfMeasure,
 } from '../types';
 
 export interface CloudSyncStatus {
@@ -138,6 +139,51 @@ export const FirebaseSyncService = {
         const items = snapshot.docs
           .map((d) => d.data() as Category)
           .filter((c) => !legacyCatIds.includes(c.id) && !isRecentlyDeleted(c.id));
+        callback(items);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
+    );
+  },
+
+  // ==================== UNITS OF MEASURE ====================
+  async saveUnit(unit: UnitOfMeasure): Promise<void> {
+    const path = 'units';
+    const cleanId = sanitizeId(unit.id);
+    try {
+      const payload = cleanForFirestore({
+        ...unit,
+        id: cleanId,
+        createdAt: unit.createdAt || new Date().toISOString(),
+      });
+      await setDoc(doc(db, path, cleanId), payload);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `${path}/${cleanId}`);
+    }
+  },
+
+  async deleteUnit(unitId: string): Promise<void> {
+    const path = 'units';
+    const cleanId = sanitizeId(unitId);
+    markAsRecentlyDeleted(cleanId);
+    markAsRecentlyDeleted(unitId);
+    try {
+      await deleteDoc(doc(db, path, cleanId));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `${path}/${cleanId}`);
+    }
+  },
+
+  listenToUnits(callback: (units: UnitOfMeasure[]) => void): () => void {
+    const path = 'units';
+    return onSnapshot(
+      collection(db, path),
+      (snapshot) => {
+        const items = snapshot.docs
+          .map((d) => d.data() as UnitOfMeasure)
+          .filter((u) => !isRecentlyDeleted(u.id));
+        items.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
         callback(items);
       },
       (error) => {
@@ -788,6 +834,7 @@ export const FirebaseSyncService = {
   async seedInitialDataIfEmpty(data: {
     settings: CompanySettings;
     categories?: Category[];
+    units?: UnitOfMeasure[];
     vendorCategories?: VendorCategory[];
     products?: Product[];
     roles: DynamicRole[];
@@ -809,6 +856,11 @@ export const FirebaseSyncService = {
         for (const user of data.users) {
           await this.saveUser(user);
         }
+        if (data.units) {
+          for (const u of data.units) {
+            await this.saveUnit(u);
+          }
+        }
         if (data.vendorCategories) {
           for (const vc of data.vendorCategories) {
             await this.saveVendorCategory(vc);
@@ -820,6 +872,14 @@ export const FirebaseSyncService = {
           }
         }
         return true;
+      }
+
+      // Check if units are empty in Firestore and seed them
+      const snapUnits = await getDocs(collection(db, 'units'));
+      if (snapUnits.empty && data.units && data.units.length > 0) {
+        for (const u of data.units) {
+          await this.saveUnit(u);
+        }
       }
 
       // Check if vendor categories are empty in Firestore and seed them
@@ -848,6 +908,7 @@ export const FirebaseSyncService = {
   async pushFullStoreToCloud(data: {
     settings: CompanySettings;
     categories: Category[];
+    units?: UnitOfMeasure[];
     vendorCategories?: VendorCategory[];
     products: Product[];
     customers: Customer[];
@@ -866,6 +927,12 @@ export const FirebaseSyncService = {
       for (const cat of data.categories) {
         await this.saveCategory(cat);
         count++;
+      }
+      if (data.units) {
+        for (const u of data.units) {
+          await this.saveUnit(u);
+          count++;
+        }
       }
       if (data.vendorCategories) {
         for (const vc of data.vendorCategories) {
@@ -916,6 +983,7 @@ export const FirebaseSyncService = {
   async pullFullStoreFromCloud(): Promise<{
     settings?: CompanySettings;
     categories?: Category[];
+    units?: UnitOfMeasure[];
     vendorCategories?: VendorCategory[];
     products?: Product[];
     customers?: Customer[];
@@ -930,6 +998,7 @@ export const FirebaseSyncService = {
     const result: {
       settings?: CompanySettings;
       categories?: Category[];
+      units?: UnitOfMeasure[];
       vendorCategories?: VendorCategory[];
       products?: Product[];
       customers?: Customer[];
@@ -946,6 +1015,11 @@ export const FirebaseSyncService = {
       const snapCategories = await getDocs(collection(db, 'categories'));
       if (!snapCategories.empty) {
         result.categories = snapCategories.docs.map((d) => d.data() as Category);
+      }
+
+      const snapUnits = await getDocs(collection(db, 'units'));
+      if (!snapUnits.empty) {
+        result.units = snapUnits.docs.map((d) => d.data() as UnitOfMeasure);
       }
 
       const snapVendorCats = await getDocs(collection(db, 'vendor_categories'));
@@ -1005,7 +1079,8 @@ export const FirebaseSyncService = {
     defaultSettings?: CompanySettings,
     defaultCategories?: Category[],
     defaultRoles?: DynamicRole[],
-    defaultUsers?: User[]
+    defaultUsers?: User[],
+    defaultUnits?: UnitOfMeasure[]
   ): Promise<{
     success: boolean;
     purgedCollections: string[];
@@ -1020,6 +1095,7 @@ export const FirebaseSyncService = {
       'suppliers',
       'vendor_categories',
       'categories',
+      'units',
       'stock_adjustments',
       'audit_logs',
       'daily_financial_reports',
@@ -1058,6 +1134,13 @@ export const FirebaseSyncService = {
       if (defaultCategories && defaultCategories.length > 0) {
         for (const cat of defaultCategories) {
           await this.saveCategory(cat);
+        }
+      }
+
+      // Re-seed default units if provided
+      if (defaultUnits && defaultUnits.length > 0) {
+        for (const u of defaultUnits) {
+          await this.saveUnit(u);
         }
       }
 

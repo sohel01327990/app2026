@@ -11,6 +11,7 @@ import {
   CustomerLedgerTransaction,
   Category,
   VendorCategory,
+  UnitOfMeasure,
 } from '../types';
 
 export const INITIAL_COMPANY_SETTINGS: CompanySettings = {
@@ -35,6 +36,17 @@ export const INITIAL_COMPANY_SETTINGS: CompanySettings = {
 };
 
 export const INITIAL_CATEGORIES: Category[] = [];
+
+export const INITIAL_UNITS: UnitOfMeasure[] = [
+  { id: 'unit_bag', name: 'Bag', description: 'Standard cement / dry mix bag' },
+  { id: 'unit_ton', name: 'Ton', description: 'Metric ton (weight)' },
+  { id: 'unit_cft', name: 'CFT', description: 'Cubic feet (sand / stone chips)' },
+  { id: 'unit_pcs', name: 'Pcs', description: 'Individual pieces / items' },
+  { id: 'unit_kg', name: 'Kg', description: 'Kilograms' },
+  { id: 'unit_bundle', name: 'Bundle', description: 'Bundled rods / bars' },
+  { id: 'unit_sqft', name: 'SqFt', description: 'Square feet (tiles / sheets)' },
+  { id: 'unit_metter', name: 'Metter', description: 'Linear measurement' },
+];
 
 export const INITIAL_ROLES: DynamicRole[] = [
   {

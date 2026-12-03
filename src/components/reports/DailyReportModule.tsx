@@ -70,6 +70,53 @@ export const DailyReportModule: React.FC = () => {
     return expenses.filter((e) => e.date.startsWith(selectedDate));
   }, [expenses, selectedDate]);
 
+  const getInitialCheckoutPayments = (inv: typeof invoices[number]) => {
+    const result: NonNullable<typeof inv.payments> = [];
+    let passedCustomerDue = false;
+    for (const p of inv.payments || []) {
+      if (p.method === 'customer_due') {
+        passedCustomerDue = true;
+        continue;
+      }
+      if (
+        passedCustomerDue ||
+        p.isDueCollection ||
+        p.reference === 'DUE-PAYMENT' ||
+        p.reference === 'DUE-CLEARANCE'
+      ) {
+        continue;
+      }
+      result.push(p);
+    }
+    return result;
+  };
+
+  const getCheckoutPaidBreakdown = (inv: typeof invoices[number]) => {
+    const returned = inv.returns?.reduce((s, r) => s + r.totalRefunded, 0) || 0;
+    const netBilled = Math.max(0, inv.grandTotal - returned);
+
+    if (!inv.payments || inv.payments.length === 0) {
+      const fallbackPaid = Math.min(Math.max(0, inv.grandTotal - inv.dueAmount), netBilled);
+      return { total: fallbackPaid, cash: fallbackPaid, bank: 0, mobile: 0 };
+    }
+
+    const checkoutPayments = getInitialCheckoutPayments(inv);
+    const rawTotal = checkoutPayments.reduce((s, p) => s + p.amount, 0);
+    const effectiveTotal = Math.min(rawTotal, netBilled);
+    const ratio = rawTotal > 0 ? effectiveTotal / rawTotal : 0;
+
+    const cash =
+      checkoutPayments.filter((p) => p.method === 'cash').reduce((s, p) => s + p.amount, 0) * ratio;
+    const bank =
+      checkoutPayments.filter((p) => p.method === 'bank_transfer').reduce((s, p) => s + p.amount, 0) * ratio;
+    const mobile =
+      checkoutPayments
+        .filter((p) => p.method === 'bkash' || p.method === 'nagad')
+        .reduce((s, p) => s + p.amount, 0) * ratio;
+
+    return { total: effectiveTotal, cash, bank, mobile };
+  };
+
   const dayGrossSales = useMemo(() => {
     return dayInvoices.reduce((sum, inv) => sum + inv.grandTotal, 0);
   }, [dayInvoices]);
@@ -80,9 +127,48 @@ export const DailyReportModule: React.FC = () => {
     }, 0);
   }, [dayInvoices]);
 
+  const dayTotalDue = useMemo(() => {
+    return dayInvoices.reduce((sum, inv) => sum + inv.dueAmount, 0);
+  }, [dayInvoices]);
+
+  // Due payments received on selectedDate (via cash, bank transfer, or mobile banking)
+  const dayDuePaymentTxs = useMemo(() => {
+    return (customerTransactions || []).filter(
+      (tx) => tx.date.startsWith(selectedDate) && tx.type === 'due_payment'
+    );
+  }, [customerTransactions, selectedDate]);
+
+  const dayDuesCollectedTotal = useMemo(() => {
+    return dayDuePaymentTxs.reduce((sum, tx) => sum + tx.amount, 0);
+  }, [dayDuePaymentTxs]);
+
+  const dayDuesCollectedCash = useMemo(() => {
+    return dayDuePaymentTxs
+      .filter((tx) => !tx.paymentMethod || tx.paymentMethod === 'cash')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+  }, [dayDuePaymentTxs]);
+
+  const dayDuesCollectedBank = useMemo(() => {
+    return dayDuePaymentTxs
+      .filter((tx) => tx.paymentMethod === 'bank_transfer')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+  }, [dayDuePaymentTxs]);
+
+  const dayDuesCollectedMobile = useMemo(() => {
+    return dayDuePaymentTxs
+      .filter((tx) => tx.paymentMethod === 'bkash' || tx.paymentMethod === 'nagad')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+  }, [dayDuePaymentTxs]);
+
+  // Sales collected at checkout on selectedDate (excludes unpaid credit due)
+  const dayPaidSales = useMemo(() => {
+    return dayInvoices.reduce((sum, inv) => sum + getCheckoutPaidBreakdown(inv).total, 0);
+  }, [dayInvoices]);
+
+  // Day's Total Revenue (Income) = Paid Sales on selectedDate + Due Money Received on selectedDate
   const dayNetIncome = useMemo(() => {
-    return Math.max(0, dayGrossSales - dayReturnsTotal);
-  }, [dayGrossSales, dayReturnsTotal]);
+    return Math.max(0, dayPaidSales + dayDuesCollectedTotal);
+  }, [dayPaidSales, dayDuesCollectedTotal]);
 
   const dayTotalExpense = useMemo(() => {
     return dayExpenses.reduce((sum, e) => sum + e.amount, 0);
@@ -96,45 +182,25 @@ export const DailyReportModule: React.FC = () => {
     return dayGrossProfit - dayTotalExpense;
   }, [dayGrossProfit, dayTotalExpense]);
 
-  const dayCashRevenue = useMemo(() => {
-    return dayInvoices.reduce((sum, inv) => {
-      const cashPayments = inv.payments
-        ?.filter((p) => p.method === 'cash')
-        .reduce((s, p) => s + p.amount, 0) ?? (inv.payments && inv.payments.length > 0 ? 0 : inv.totalPaid);
-      return sum + cashPayments;
-    }, 0);
+  const dayCashSalesOnly = useMemo(() => {
+    return dayInvoices.reduce((sum, inv) => sum + getCheckoutPaidBreakdown(inv).cash, 0);
   }, [dayInvoices]);
+
+  const dayCashRevenue = useMemo(() => {
+    return dayCashSalesOnly + dayDuesCollectedCash;
+  }, [dayCashSalesOnly, dayDuesCollectedCash]);
 
   const dayBankTransferRevenue = useMemo(() => {
-    return dayInvoices.reduce((sum, inv) => {
-      const bankPayments = inv.payments
-        ?.filter((p) => p.method === 'bank_transfer')
-        .reduce((s, p) => s + p.amount, 0) || 0;
-      return sum + bankPayments;
-    }, 0);
-  }, [dayInvoices]);
+    const bankSalesOnly = dayInvoices.reduce((sum, inv) => sum + getCheckoutPaidBreakdown(inv).bank, 0);
+    return bankSalesOnly + dayDuesCollectedBank;
+  }, [dayInvoices, dayDuesCollectedBank]);
 
   const dayMobileRevenue = useMemo(() => {
-    return dayInvoices.reduce((sum, inv) => {
-      const mobPayments = inv.payments
-        ?.filter((p) => p.method === 'bkash' || p.method === 'nagad')
-        .reduce((s, p) => s + p.amount, 0) || 0;
-      return sum + mobPayments;
-    }, 0);
-  }, [dayInvoices]);
+    const mobSalesOnly = dayInvoices.reduce((sum, inv) => sum + getCheckoutPaidBreakdown(inv).mobile, 0);
+    return mobSalesOnly + dayDuesCollectedMobile;
+  }, [dayInvoices, dayDuesCollectedMobile]);
 
-  const dayTotalPaidCash = dayCashRevenue;
-
-  const dayTotalDue = useMemo(() => {
-    return dayInvoices.reduce((sum, inv) => sum + inv.dueAmount, 0);
-  }, [dayInvoices]);
-
-  // Cash Reconciliation with Initial Opening Cash Balance
-  const dayDuesCollectedCash = useMemo(() => {
-    return (customerTransactions || [])
-      .filter((tx) => tx.date.startsWith(selectedDate) && tx.type === 'due_payment')
-      .reduce((sum, tx) => sum + tx.amount, 0);
-  }, [customerTransactions, selectedDate]);
+  const dayTotalPaidCash = dayCashSalesOnly;
 
   const dayCashExpenses = useMemo(() => {
     return dayExpenses
@@ -169,11 +235,10 @@ export const DailyReportModule: React.FC = () => {
       const dTx = (customerTransactions || []).filter(tx => tx.date.startsWith(d));
       const dWd = (cashWithdrawals || []).filter(w => w.date === d);
 
-      const paidCash = dInv.reduce((sum, inv) => {
-        const cp = inv.payments?.filter(p => p.method === 'cash').reduce((s, p) => s + p.amount, 0) ?? (inv.payments && inv.payments.length > 0 ? 0 : inv.totalPaid);
-        return sum + cp;
-      }, 0);
-      const duesCollected = dTx.filter(tx => tx.type === 'due_payment').reduce((sum, tx) => sum + tx.amount, 0);
+      const paidCash = dInv.reduce((sum, inv) => sum + getCheckoutPaidBreakdown(inv).cash, 0);
+      const duesCollected = dTx
+        .filter(tx => tx.type === 'due_payment' && (!tx.paymentMethod || tx.paymentMethod === 'cash'))
+        .reduce((sum, tx) => sum + tx.amount, 0);
       const cashExp = dExp.filter(e => e.paidVia === 'cash' || !e.paidVia).reduce((sum, e) => sum + e.amount, 0);
       const cashRef = dTx.filter(tx => tx.type === 'cash_refund' || tx.type === 'material_return').reduce((sum, tx) => sum + tx.amount, 0);
       const withdrawn = dWd.reduce((sum, w) => sum + w.amount, 0);
@@ -254,6 +319,9 @@ export const DailyReportModule: React.FC = () => {
       selectedDate,
       settings,
       dayGrossSales,
+      dayPaidSales,
+      dayDuesCollectedTotal,
+      dayPendingDue: dayTotalDue,
       dayReturnsTotal,
       dayNetIncome,
       dayTotalExpense,
@@ -354,14 +422,26 @@ export const DailyReportModule: React.FC = () => {
           </div>
 
           <div className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 space-y-1.5">
-            <div className="flex justify-between">
-              <span>Gross Sales: {settings.currencySymbol}{dayGrossSales.toLocaleString()}</span>
-              {dayReturnsTotal > 0 && (
-                <span className="text-rose-600 font-medium">
-                  Returns: -{settings.currencySymbol}{dayReturnsTotal.toLocaleString()}
-                </span>
-              )}
+            <div className="flex flex-wrap justify-between gap-1">
+              <span>Paid Sales: {settings.currencySymbol}{dayPaidSales.toLocaleString()}</span>
+              <span className={dayDuesCollectedTotal > 0 ? 'text-emerald-700 font-bold' : 'text-slate-500'}>
+                Due Received: +{settings.currencySymbol}{dayDuesCollectedTotal.toLocaleString()}
+              </span>
             </div>
+            {(dayTotalDue > 0 || dayReturnsTotal > 0) && (
+              <div className="flex flex-wrap justify-between gap-1 text-[10px]">
+                {dayTotalDue > 0 && (
+                  <span className="text-amber-700 font-medium">
+                    Unpaid Due: {settings.currencySymbol}{dayTotalDue.toLocaleString()}
+                  </span>
+                )}
+                {dayReturnsTotal > 0 && (
+                  <span className="text-rose-600 font-medium">
+                    Returns: -{settings.currencySymbol}{dayReturnsTotal.toLocaleString()}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
               <div className="p-1.5 rounded-lg bg-emerald-50/80 border border-emerald-200">
                 <span className="text-[10px] text-emerald-800 font-semibold block">Cash Revenue:</span>

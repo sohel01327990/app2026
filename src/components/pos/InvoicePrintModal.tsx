@@ -153,35 +153,35 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
         )}
 
         {/* Printable Invoice Container */}
-        <div className="flex-1 p-6 overflow-y-auto bg-[#FEFAF3] flex justify-center print-surface">
+        <div className="flex-1 p-3 sm:p-4 overflow-y-auto bg-[#FEFAF3] flex justify-center print-surface">
           {printFormat === 'a4' ? (
             /* A4 Full Corporate Layout */
-            <div id="printable-invoice-area" className="w-[680px] bg-white p-8 border border-[#EADBCE] shadow-sm rounded-2xl text-xs space-y-4 paper-a4">
+            <div id="printable-invoice-area" className="w-[700px] bg-white p-4 sm:p-5 border border-[#EADBCE] shadow-sm rounded-2xl text-xs space-y-2.5 paper-a4">
               {/* Header Letterhead */}
-              <div className="flex justify-between items-start gap-4 border-b-2 border-slate-900 pb-4">
+              <div className="flex justify-between items-start gap-3 border-b-2 border-slate-900 pb-2">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start gap-2 text-slate-900 font-extrabold text-base sm:text-lg leading-snug">
+                  <div className="flex items-start gap-2 text-slate-900 font-extrabold text-base leading-tight">
                     {settings.logoUrl ? (
-                      <img src={settings.logoUrl} alt="Logo" className="w-8 h-8 object-contain rounded shrink-0 mt-0.5" />
+                      <img src={settings.logoUrl} alt="Logo" className="w-7 h-7 object-contain rounded shrink-0" />
                     ) : (
-                      <Building2 className="w-6 h-6 text-[#C49A45] shrink-0 mt-0.5" />
+                      <Building2 className="w-5 h-5 text-[#C49A45] shrink-0 mt-0.5" />
                     )}
                     <span className="break-words">{settings.businessName}</span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-1 break-words">{settings.tagline}</p>
-                  <p className="text-xs text-slate-600 break-words">{settings.address} &middot; Phone: {settings.phone}</p>
-                  <p className="text-xs font-bold text-slate-700 mt-1 break-words">Trade License / VAT BIN: {settings.taxId}</p>
+                  <p className="text-[11px] text-slate-600 mt-0.5 leading-snug break-words">{settings.tagline}</p>
+                  <p className="text-[11px] text-slate-600 leading-snug break-words">{settings.address} &middot; Phone: {settings.phone}</p>
+                  <p className="text-[11px] font-bold text-slate-700 mt-0.5 leading-snug break-words">VAT IN: {settings.taxId}</p>
                 </div>
                 <div className="text-right shrink-0">
                   {!isDefaultQuotation && (
-                    <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs uppercase rounded mb-1">
-                      COMMERCIAL INVOICE
+                    <span className="inline-block px-2.5 py-0.5 bg-slate-900 text-white font-bold text-[11px] uppercase rounded mb-1">
+                      TAX INVOICE
                     </span>
                   )}
-                  <p className="text-xs text-slate-700 font-mono">Invoice #: <strong>{invoice.id}</strong></p>
-                  <p className="text-xs text-slate-600">Date: {new Date(invoice.createdAt).toLocaleDateString()}</p>
+                  <p className="text-[11px] text-slate-700 font-mono">Invoice #: <strong>{invoice.id}</strong></p>
+                  <p className="text-[11px] text-slate-600">Date: {new Date(invoice.createdAt).toLocaleDateString()}</p>
                   {!isDefaultQuotation && (
-                    <p className="text-xs font-bold uppercase mt-1">
+                    <p className="text-[11px] font-bold uppercase mt-0.5">
                       Status:{' '}
                       <span className={invoice.dueAmount <= 0 ? 'text-emerald-700' : 'text-rose-600'}>
                         {invoice.dueAmount <= 0 ? 'PAID' : 'UNPAID'}
@@ -192,16 +192,16 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
               </div>
 
               {/* Bill To & Cashier */}
-              <div className="grid grid-cols-2 gap-4 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+              <div className="grid grid-cols-2 gap-3 px-2.5 py-1.5 bg-slate-50 rounded-lg border border-slate-200 text-[11px]">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Billed To (Customer):</span>
-                  <p className="font-bold text-slate-900">{invoice.customerName}</p>
-                  <p className="text-slate-600 font-mono">{invoice.customerPhone}</p>
+                  <span className="text-[9.5px] uppercase font-bold text-slate-400 block leading-tight">Billed To (Customer):</span>
+                  <p className="font-bold text-slate-900 leading-snug">{invoice.customerName}</p>
+                  <p className="text-slate-600 font-mono text-[10.5px] leading-snug">{invoice.customerPhone}</p>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Terminal & Cashier:</span>
-                  <p className="font-semibold text-slate-800">Cashier: {invoice.cashierName}</p>
-                  <p className="text-slate-500 font-mono text-[11px]">Terminal ID: {invoice.deviceId}</p>
+                  <span className="text-[9.5px] uppercase font-bold text-slate-400 block leading-tight">Terminal & Cashier:</span>
+                  <p className="font-semibold text-slate-800 leading-snug">Cashier: {invoice.cashierName}</p>
+                  <p className="text-slate-500 font-mono text-[10.5px] leading-snug">Terminal ID: {invoice.deviceId}</p>
                 </div>
               </div>
 
@@ -215,47 +215,47 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
               )}
 
               {/* Items Table */}
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left text-[11px] border-collapse">
                 <thead>
-                  <tr className="bg-slate-900 text-white font-bold uppercase text-[10px]">
-                    <th className="py-2.5 px-3">#</th>
-                    <th className="py-2.5 px-3">Material Description</th>
-                    <th className="py-2.5 px-3 text-right">Quantity</th>
-                    <th className="py-2.5 px-3 text-right">Rate</th>
-                    <th className="py-2.5 px-3 text-right">Total</th>
+                  <tr className="bg-slate-900 text-white font-bold uppercase text-[9.5px]">
+                    <th className="py-1.5 px-2">#</th>
+                    <th className="py-1.5 px-2">Material Description</th>
+                    <th className="py-1.5 px-2 text-right">Quantity</th>
+                    <th className="py-1.5 px-2 text-right">Rate</th>
+                    <th className="py-1.5 px-2 text-right">Total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-slate-800">
                   {invoice.items.map((it, idx) => (
                     <tr key={idx}>
-                      <td className="py-2.5 px-3 text-slate-500">{idx + 1}</td>
-                      <td className="py-2.5 px-3">
-                        <strong className="block text-slate-900">{cleanItemName(it.productName)}</strong>
-                        <span className="text-[10px] text-slate-400 font-mono">{it.sku}</span>
+                      <td className="py-1 px-2 text-slate-500">{idx + 1}</td>
+                      <td className="py-1 px-2 leading-tight">
+                        <strong className="text-slate-900">{cleanItemName(it.productName)}</strong>
+                        <span className="text-[9.5px] text-slate-400 font-mono ml-1.5">({it.sku})</span>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-medium whitespace-nowrap">{it.quantity} {it.unit}</td>
-                      <td className="py-2.5 px-3 text-right font-mono whitespace-nowrap">{settings.currencySymbol} {it.unitPrice.toLocaleString()}</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold whitespace-nowrap">{settings.currencySymbol} {it.total.toLocaleString()}</td>
+                      <td className="py-1 px-2 text-right font-medium whitespace-nowrap">{it.quantity} {it.unit}</td>
+                      <td className="py-1 px-2 text-right font-mono whitespace-nowrap">{settings.currencySymbol} {it.unitPrice.toLocaleString()}</td>
+                      <td className="py-1 px-2 text-right font-mono font-bold whitespace-nowrap">{settings.currencySymbol} {it.total.toLocaleString()}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
 
               {/* Totals Section */}
-              <div className="grid grid-cols-2 gap-4 pt-3 border-t border-slate-200">
-                <div className="text-xs text-slate-600 space-y-1">
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+                <div className="text-xs text-slate-600">
                   {!isDefaultQuotation && (
-                    <div className="p-2.5 rounded-xl bg-[#FEFAF3] border border-[#EADBCE]">
-                      <span className="font-bold text-slate-800 text-[11px] block uppercase tracking-wider mb-1">
+                    <div className="p-2 rounded-lg bg-[#FEFAF3] border border-[#EADBCE]">
+                      <span className="font-bold text-slate-800 text-[10px] block uppercase tracking-wider mb-0.5">
                         Terms & Conditions:
                       </span>
-                      <p className="whitespace-pre-line text-[10.5px] leading-relaxed text-slate-600 font-sans">
+                      <p className="whitespace-pre-line text-[9.5px] leading-snug text-slate-600 font-sans">
                         {getEffectiveInvoiceTerms(settings)}
                       </p>
                     </div>
                   )}
                 </div>
-                <div className="space-y-1 text-xs text-right">
+                <div className="space-y-0.5 text-[11px] text-right">
                   <div className="flex justify-between text-slate-600">
                     <span>Subtotal:</span>
                     <span className="font-mono whitespace-nowrap">{settings.currencySymbol} {formatCurrencyAmount(invoice.subtotal)}</span>
@@ -276,7 +276,7 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
                       <span className="font-mono whitespace-nowrap">-{settings.currencySymbol} {formatCurrencyAmount(totalReturned)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between items-center font-bold text-sm text-slate-900 pt-1.5 border-t border-slate-300">
+                  <div className="flex justify-between items-center font-bold text-xs text-slate-900 pt-1 border-t border-slate-300">
                     <span className="shrink-0 pr-3">Grand Total:</span>
                     <span className="font-mono text-slate-900 whitespace-nowrap tabular-nums text-right">{settings.currencySymbol} {formatCurrencyAmount(effectiveTotal)}</span>
                   </div>
@@ -299,16 +299,16 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
 
               {/* Amount Paid in Words */}
               {!isDefaultQuotation && (
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5">
                   <span className="font-bold text-slate-900">Amount Paid in Words:</span>
                   <span className="font-italic font-medium text-slate-800 font-mono">{numberToWords(invoice.totalPaid, settings.currencySymbol)}</span>
                 </div>
               )}
 
               {/* Signatures */}
-              <div className="flex justify-between pt-12 mt-6 text-center text-xs text-slate-500 border-t border-slate-100">
-                <div className="w-40 border-t border-slate-300 pt-1">Customer Signature</div>
-                <div className="w-40 border-t border-slate-300 pt-1">Authorized Signatory</div>
+              <div className="flex justify-between pt-6 mt-2 text-center text-[11px] text-slate-500 border-t border-slate-100">
+                <div className="w-36 border-t border-slate-300 pt-1">Customer Signature</div>
+                <div className="w-36 border-t border-slate-300 pt-1">Authorized Signatory</div>
               </div>
             </div>
           ) : (
@@ -318,7 +318,7 @@ export const InvoicePrintModal: React.FC<InvoicePrintModalProps> = ({ invoice, o
                 <h4 className="font-bold text-sm uppercase leading-snug break-words">{settings.businessName}</h4>
                 <p className="text-[10px] break-words">{settings.tagline}</p>
                 <p className="text-[10px]">{settings.phone}</p>
-                <p className="text-[10px]">VAT/BIN: {settings.taxId}</p>
+                <p className="text-[10px]">VAT IN: {settings.taxId}</p>
               </div>
 
               <div className="py-1 border-b border-black border-dashed text-[10px] space-y-0.5">

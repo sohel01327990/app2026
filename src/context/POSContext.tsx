@@ -24,6 +24,7 @@ import {
   CashWithdrawal,
   VendorCategory,
   DefaultInvoiceDraft,
+  UnitOfMeasure,
 } from '../types';
 import { INITIAL_USERS } from '../data/initialData';
 import { StorageService } from '../services/storage';
@@ -60,6 +61,10 @@ export interface POSContextType {
   addCategory: (name: string, description?: string) => void;
   updateCategory: (id: string, name: string, description?: string) => void;
   deleteCategory: (id: string) => boolean;
+  units: UnitOfMeasure[];
+  addUnit: (name: string, description?: string) => UnitOfMeasure | null;
+  updateUnit: (id: string, name: string, description?: string) => void;
+  deleteUnit: (id: string) => boolean;
   roles: DynamicRole[];
   addRole: (role: Omit<DynamicRole, 'id' | 'isSystem'>) => void;
   updateRole: (id: string, updates: Partial<DynamicRole>) => void;
@@ -259,6 +264,7 @@ export const validatePasswordFormat = (password: string): { valid: boolean; mess
 export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<CompanySettings>(() => StorageService.getCompanySettings());
   const [categories, setCategories] = useState<Category[]>(() => StorageService.getCategories());
+  const [units, setUnits] = useState<UnitOfMeasure[]>(() => StorageService.getUnits());
   const [roles, setRoles] = useState<DynamicRole[]>(() => StorageService.getRoles());
   const [users, setUsers] = useState<User[]>(() => StorageService.getUsers());
   const [currentUserId, setCurrentUserIdState] = useState<string>(() => StorageService.getCurrentUserId());
@@ -340,6 +346,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           FirebaseSyncService.seedInitialDataIfEmpty({
             settings: StorageService.getCompanySettings(),
             categories: StorageService.getCategories(),
+            units: StorageService.getUnits(),
             vendorCategories: StorageService.getVendorCategories(),
             products: StorageService.getProducts(),
             roles: StorageService.getRoles(),
@@ -371,6 +378,31 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const unsubCategories = FirebaseSyncService.listenToCategories((cloudCategories) => {
       setCategories(cloudCategories);
       StorageService.saveCategories(cloudCategories);
+    });
+
+    const unsubUnits = FirebaseSyncService.listenToUnits((cloudUnits) => {
+      if (cloudUnits && cloudUnits.length > 0) {
+        setUnits(cloudUnits);
+        StorageService.saveUnits(cloudUnits);
+        try {
+          localStorage.setItem('allnoor_units_seeded_v1', 'true');
+        } catch {}
+      } else {
+        const alreadySeeded = (() => {
+          try {
+            return localStorage.getItem('allnoor_units_seeded_v1') === 'true';
+          } catch {
+            return false;
+          }
+        })();
+        if (!alreadySeeded) {
+          try {
+            localStorage.setItem('allnoor_units_seeded_v1', 'true');
+          } catch {}
+          const localUnits = StorageService.getUnits();
+          localUnits.forEach((u) => FirebaseSyncService.saveUnit(u).catch(() => {}));
+        }
+      }
     });
 
     const unsubVendorCategories = FirebaseSyncService.listenToVendorCategories((cloudVC) => {
@@ -475,6 +507,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       clearTimeout(seedAnalyticsTimer);
       unsubSettings();
       unsubCategories();
+      unsubUnits();
       unsubVendorCategories();
       unsubProducts();
       unsubCustomers();
@@ -625,6 +658,89 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'CATEGORY',
       id,
       `Deleted category: ${cat.name}`
+    );
+    setAuditLogs(StorageService.getAuditLogs());
+    return true;
+  };
+
+  const addUnit = (name: string, description?: string): UnitOfMeasure | null => {
+    const trimmed = name.trim();
+    if (!trimmed) return null;
+    const existing = units.find((u) => u.name.trim().toLowerCase() === trimmed.toLowerCase());
+    if (existing) return existing;
+
+    const id = `unit_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const newUnit: UnitOfMeasure = {
+      id,
+      name: trimmed,
+      description: description?.trim() || '',
+      createdAt: new Date().toISOString(),
+    };
+    const updated = [...units, newUnit];
+    setUnits(updated);
+    StorageService.saveUnits(updated);
+    FirebaseSyncService.saveUnit(newUnit).catch((err) =>
+      console.warn('Firebase unit sync deferred:', err)
+    );
+    StorageService.logAction(
+      currentUser.id,
+      currentUser.name,
+      'SETTINGS_CHANGED',
+      'UNIT_OF_MEASURE',
+      id,
+      `Created custom unit of measure: ${trimmed}`
+    );
+    setAuditLogs(StorageService.getAuditLogs());
+    return newUnit;
+  };
+
+  const updateUnit = (id: string, name: string, description?: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const oldUnit = units.find((u) => u.id === id);
+    const oldName = oldUnit?.name || '';
+    const updated = units.map((u) =>
+      u.id === id ? { ...u, name: trimmed, description: description !== undefined ? description : u.description } : u
+    );
+    setUnits(updated);
+    StorageService.saveUnits(updated);
+    const updatedUnit = updated.find((u) => u.id === id);
+    if (updatedUnit) {
+      FirebaseSyncService.saveUnit(updatedUnit).catch(console.warn);
+    }
+    if (oldName && oldName !== trimmed) {
+      const updatedProducts = products.map((p) => (p.unit === oldName ? { ...p, unit: trimmed } : p));
+      setProducts(updatedProducts);
+      StorageService.saveProducts(updatedProducts);
+      updatedProducts
+        .filter((p) => p.unit === trimmed)
+        .forEach((p) => FirebaseSyncService.saveProduct(p).catch(console.warn));
+    }
+    StorageService.logAction(
+      currentUser.id,
+      currentUser.name,
+      'SETTINGS_CHANGED',
+      'UNIT_OF_MEASURE',
+      id,
+      `Updated unit of measure: ${trimmed}`
+    );
+    setAuditLogs(StorageService.getAuditLogs());
+  };
+
+  const deleteUnit = (id: string): boolean => {
+    const unit = units.find((u) => u.id === id);
+    if (!unit) return false;
+    const updated = units.filter((u) => u.id !== id);
+    setUnits(updated);
+    StorageService.saveUnits(updated);
+    FirebaseSyncService.deleteUnit(id).catch(console.warn);
+    StorageService.logAction(
+      currentUser.id,
+      currentUser.name,
+      'SETTINGS_CHANGED',
+      'UNIT_OF_MEASURE',
+      id,
+      `Deleted unit of measure: ${unit.name}`
     );
     setAuditLogs(StorageService.getAuditLogs());
     return true;
@@ -1490,7 +1606,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             totalPaid: newPaid,
             payments: [
               ...inv.payments,
-              { method: paymentMethod, amount, reference: reference || 'DUE-PAYMENT' },
+              { method: paymentMethod, amount, reference: reference || 'DUE-PAYMENT', isDueCollection: true },
             ],
             synced: true,
           };
@@ -1520,7 +1636,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               totalPaid: Math.round((inv.totalPaid + payThis) * 1000) / 1000,
               payments: [
                 ...inv.payments,
-                { method: paymentMethod, amount: payThis, reference: reference || 'DUE-CLEARANCE' },
+                { method: paymentMethod, amount: payThis, reference: reference || 'DUE-CLEARANCE', isDueCollection: true },
               ],
               synced: true,
             };
@@ -2356,18 +2472,63 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (sum, inv) => sum + (inv.returns?.reduce((s, r) => s + r.totalRefunded, 0) || 0),
         0
       );
-      const dayNetIncome = Math.max(0, dayGrossSales - dayReturnsTotal);
+
+      const getCheckoutPayments = (inv: Invoice): SplitPayment[] => {
+        const res: SplitPayment[] = [];
+        let passedDue = false;
+        for (const p of inv.payments || []) {
+          if (p.method === 'customer_due') {
+            passedDue = true;
+            continue;
+          }
+          if (
+            passedDue ||
+            p.isDueCollection ||
+            p.reference === 'DUE-PAYMENT' ||
+            p.reference === 'DUE-CLEARANCE'
+          ) {
+            continue;
+          }
+          res.push(p);
+        }
+        return res;
+      };
+
+      const dayPaidSales = dayInvs.reduce((sum, inv) => {
+        const checkoutPaid =
+          inv.payments && inv.payments.length > 0
+            ? getCheckoutPayments(inv).reduce((s, p) => s + p.amount, 0)
+            : Math.max(0, inv.grandTotal - inv.dueAmount);
+        const returned = inv.returns?.reduce((s, r) => s + r.totalRefunded, 0) || 0;
+        const netBilled = Math.max(0, inv.grandTotal - returned);
+        return sum + Math.min(checkoutPaid, netBilled);
+      }, 0);
+
+      const dayDueTxs = (customerTransactions || []).filter(
+        (tx) => tx.date.startsWith(dateToSync) && tx.type === 'due_payment'
+      );
+      const dayDuesCollectedTotal = dayDueTxs.reduce((sum, tx) => sum + tx.amount, 0);
+      const dayDuesCollectedCash = dayDueTxs
+        .filter((tx) => !tx.paymentMethod || tx.paymentMethod === 'cash')
+        .reduce((sum, tx) => sum + tx.amount, 0);
+
+      const dayNetIncome = Math.max(0, dayPaidSales + dayDuesCollectedTotal);
       const dayTotalExpense = dayExps.reduce((sum, e) => sum + e.amount, 0);
       const dayGrossProfit = dayInvs.reduce((sum, inv) => sum + getEffectiveInvoiceProfit(inv), 0);
       const dayNetProfit = dayGrossProfit - dayTotalExpense;
       const dayTotalPaidCash = dayInvs.reduce((sum, inv) => {
-        const cashPayments = inv.payments?.filter((p) => p.method === 'cash').reduce((s, p) => s + p.amount, 0) || inv.totalPaid;
-        return sum + cashPayments;
+        if (!inv.payments || inv.payments.length === 0) {
+          return sum + Math.max(0, inv.grandTotal - inv.dueAmount);
+        }
+        const cp = getCheckoutPayments(inv);
+        const totalInit = cp.reduce((s, p) => s + p.amount, 0);
+        const returned = inv.returns?.reduce((s, r) => s + r.totalRefunded, 0) || 0;
+        const netBilled = Math.max(0, inv.grandTotal - returned);
+        const ratio = totalInit > 0 ? Math.min(1, netBilled / totalInit) : 0;
+        const cashAmt = cp.filter((p) => p.method === 'cash').reduce((s, p) => s + p.amount, 0);
+        return sum + cashAmt * ratio;
       }, 0);
       const dayTotalDue = dayInvs.reduce((sum, inv) => sum + inv.dueAmount, 0);
-      const dayDuesCollectedCash = (customerTransactions || [])
-        .filter((tx) => tx.date.startsWith(dateToSync) && tx.type === 'due_payment')
-        .reduce((sum, tx) => sum + tx.amount, 0);
       const dayCashExpenses = dayExps
         .filter((e) => e.paidVia === 'cash' || !e.paidVia)
         .reduce((sum, e) => sum + e.amount, 0);
@@ -2567,8 +2728,10 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     StorageService.resetToFactoryDefaults();
     const cleanSettings = StorageService.getCompanySettings();
     const cleanCategories = StorageService.getCategories();
+    const cleanUnits = StorageService.getUnits();
     setSettings(cleanSettings);
     setCategories(cleanCategories);
+    setUnits(cleanUnits);
     setRoles(StorageService.getRoles());
     setUsers(StorageService.getUsers());
     setProducts([]);
@@ -2592,7 +2755,8 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         cleanSettings,
         cleanCategories,
         cleanRoles,
-        cleanUsers
+        cleanUsers,
+        cleanUnits
       );
       cloudPurgedCount = purgeRes.count;
     } catch (cloudErr) {
@@ -2620,13 +2784,15 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const cleanSettings = StorageService.getCompanySettings();
       const cleanCategories = StorageService.getCategories();
+      const cleanUnits = StorageService.getUnits();
       const cleanRoles = StorageService.getRoles();
       const cleanUsers = StorageService.getUsers();
       const res = await FirebaseSyncService.purgeCloudStoreData(
         cleanSettings,
         cleanCategories,
         cleanRoles,
-        cleanUsers
+        cleanUsers,
+        cleanUnits
       );
       return { success: res.success, count: res.count };
     } finally {
@@ -2640,6 +2806,7 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const res = await FirebaseSyncService.pushFullStoreToCloud({
         settings,
         categories,
+        units,
         vendorCategories,
         products,
         customers,
@@ -2663,6 +2830,10 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (cloud.categories && cloud.categories.length > 0) {
         setCategories(cloud.categories);
         StorageService.saveCategories(cloud.categories);
+      }
+      if (cloud.units && cloud.units.length > 0) {
+        setUnits(cloud.units);
+        StorageService.saveUnits(cloud.units);
       }
       if (cloud.vendorCategories && cloud.vendorCategories.length > 0) {
         setVendorCategories(cloud.vendorCategories);
@@ -2733,6 +2904,10 @@ export const POSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addCategory,
         updateCategory,
         deleteCategory,
+        units,
+        addUnit,
+        updateUnit,
+        deleteUnit,
         roles,
         addRole,
         updateRole,

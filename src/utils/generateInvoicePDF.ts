@@ -130,7 +130,7 @@ export function downloadInvoicePDF(
         y += tPhoneLines.length * 3.4 + 0.5;
       }
       doc.setFont('helvetica', 'bold');
-      const tTaxLines: string[] = doc.splitTextToSize(`BIN / VAT: ${settings.taxId || 'N/A'}`, thermalMaxWidth);
+      const tTaxLines: string[] = doc.splitTextToSize(`VAT IN: ${settings.taxId || 'N/A'}`, thermalMaxWidth);
       doc.text(tTaxLines, pageWidth / 2, y, { align: 'center' });
       y += tTaxLines.length * 3.4 + 1.5;
 
@@ -248,53 +248,53 @@ export function downloadInvoicePDF(
       const downloaded = triggerBlobDownload(blob, filename);
       return { success: true, blobUrl, filename, method: downloaded ? 'blob-download' : 'doc-save' };
     } else {
-      // A4 Corporate Memo
+      // A4 Corporate Memo (Compact Padding to fit many items on a single page)
       const pageWidth = 210;
-      let y = 14;
+      let y = 8;
 
       doc.setFillColor(196, 154, 69); // #C49A45
-      doc.rect(0, 0, pageWidth, 5, 'F');
+      doc.rect(0, 0, pageWidth, 3.5, 'F');
 
-      // Reserve explicit column boundaries so long store names never overlap SALES INVOICE badge
-      const rightBoxWidth = 61;
-      const rightBoxX = pageWidth - 14 - rightBoxWidth; // 135mm
-      const leftMaxWidth = rightBoxX - 14 - 8; // 113mm usable width with 8mm gap
+      // Reserve explicit column boundaries so long store names never overlap TAX INVOICE badge
+      const rightBoxWidth = 58;
+      const rightBoxX = pageWidth - 10 - rightBoxWidth; // 142mm
+      const leftMaxWidth = rightBoxX - 10 - 6; // 126mm usable width with 6mm gap
 
       const bizNameUpper = (settings.businessName || '').trim().toUpperCase();
       doc.setFont('helvetica', 'bold');
-      let bizFontSize = 18;
+      let bizFontSize = 15.5;
       doc.setFontSize(bizFontSize);
       if (doc.getTextWidth(bizNameUpper) > leftMaxWidth) {
-        bizFontSize = 14.5;
+        bizFontSize = 13;
         doc.setFontSize(bizFontSize);
         if (doc.getTextWidth(bizNameUpper) > leftMaxWidth * 1.9) {
-          bizFontSize = 13;
+          bizFontSize = 11.5;
           doc.setFontSize(bizFontSize);
         }
       }
 
       const bizLines: string[] = doc.splitTextToSize(bizNameUpper, leftMaxWidth);
-      const bizLineHeight = bizFontSize * 0.41;
+      const bizLineHeight = bizFontSize * 0.39;
 
-      let leftY = y + 4.5;
+      let leftY = y + 3.8;
       doc.setTextColor(15, 23, 42);
-      doc.text(bizLines, 14, leftY);
-      leftY += (bizLines.length - 1) * bizLineHeight + 5.2;
+      doc.text(bizLines, 10, leftY);
+      leftY += (bizLines.length - 1) * bizLineHeight + 4.2;
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       doc.setTextColor(71, 85, 105);
 
       if (settings.tagline?.trim()) {
         const tagLines: string[] = doc.splitTextToSize(settings.tagline.trim(), leftMaxWidth);
-        doc.text(tagLines, 14, leftY);
-        leftY += tagLines.length * 4.2 + 0.6;
+        doc.text(tagLines, 10, leftY);
+        leftY += tagLines.length * 3.6 + 0.3;
       }
 
       if (settings.address?.trim()) {
         const addrLines: string[] = doc.splitTextToSize(settings.address.trim(), leftMaxWidth);
-        doc.text(addrLines, 14, leftY);
-        leftY += addrLines.length * 4.2 + 0.6;
+        doc.text(addrLines, 10, leftY);
+        leftY += addrLines.length * 3.6 + 0.3;
       }
 
       const contactStr = [
@@ -306,103 +306,103 @@ export function downloadInvoicePDF(
 
       if (contactStr) {
         const contactLines: string[] = doc.splitTextToSize(contactStr, leftMaxWidth);
-        doc.text(contactLines, 14, leftY);
-        leftY += contactLines.length * 4.2 + 0.6;
+        doc.text(contactLines, 10, leftY);
+        leftY += contactLines.length * 3.6 + 0.3;
       }
 
       doc.setFont('helvetica', 'bold');
       const taxLines: string[] = doc.splitTextToSize(
-        `Trade License & VAT BIN: ${settings.taxId || ''}`,
+        `VAT IN: ${settings.taxId || ''}`,
         leftMaxWidth
       );
-      doc.text(taxLines, 14, leftY);
-      leftY += taxLines.length * 4.2;
+      doc.text(taxLines, 10, leftY);
+      leftY += taxLines.length * 3.6;
 
-      // Right column: SALES INVOICE badge + Invoice metadata (omits badge & Status for DEFAULT quotations)
+      // Right column: TAX INVOICE badge + Invoice metadata (omits badge & Status for DEFAULT quotations)
       if (!isDefaultQuotation) {
         doc.setFillColor(196, 154, 69);
-        doc.roundedRect(rightBoxX, y, rightBoxWidth, 9, 1.5, 1.5, 'F');
+        doc.roundedRect(rightBoxX, y, rightBoxWidth, 7.5, 1.5, 1.5, 'F');
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(10.5);
         doc.setTextColor(255, 255, 255);
-        doc.text('SALES INVOICE', rightBoxX + rightBoxWidth / 2, y + 6.2, { align: 'center' });
+        doc.text('TAX INVOICE', rightBoxX + rightBoxWidth / 2, y + 5.2, { align: 'center' });
 
         const isPaid = invoice.dueAmount <= 0;
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
+        doc.setFontSize(8.5);
         doc.setTextColor(71, 85, 105);
-        doc.text(`Invoice No:`, rightBoxX, y + 14.5);
+        doc.text(`Invoice No:`, rightBoxX, y + 12.2);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(15, 23, 42);
-        doc.text(invoice.id, pageWidth - 14, y + 14.5, { align: 'right' });
+        doc.text(invoice.id, pageWidth - 10, y + 12.2, { align: 'right' });
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(71, 85, 105);
-        doc.text(`Date:`, rightBoxX, y + 19.5);
-        doc.text(new Date(invoice.createdAt).toLocaleDateString(), pageWidth - 14, y + 19.5, { align: 'right' });
-        doc.text(`Status:`, rightBoxX, y + 24.5);
+        doc.text(`Date:`, rightBoxX, y + 16.5);
+        doc.text(new Date(invoice.createdAt).toLocaleDateString(), pageWidth - 10, y + 16.5, { align: 'right' });
+        doc.text(`Status:`, rightBoxX, y + 20.8);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(isPaid ? 22 : 225, isPaid ? 163 : 29, isPaid ? 74 : 72);
-        doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 14, y + 24.5, { align: 'right' });
+        doc.text(isPaid ? 'PAID' : 'UNPAID', pageWidth - 10, y + 20.8, { align: 'right' });
       } else {
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
+        doc.setFontSize(8.5);
         doc.setTextColor(71, 85, 105);
-        doc.text(`Invoice No:`, rightBoxX, y + 5.5);
+        doc.text(`Invoice No:`, rightBoxX, y + 4.5);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(15, 23, 42);
-        doc.text(invoice.id, pageWidth - 14, y + 5.5, { align: 'right' });
+        doc.text(invoice.id, pageWidth - 10, y + 4.5, { align: 'right' });
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(71, 85, 105);
-        doc.text(`Date:`, rightBoxX, y + 11);
-        doc.text(new Date(invoice.createdAt).toLocaleDateString(), pageWidth - 14, y + 11, { align: 'right' });
+        doc.text(`Date:`, rightBoxX, y + 9.2);
+        doc.text(new Date(invoice.createdAt).toLocaleDateString(), pageWidth - 10, y + 9.2, { align: 'right' });
       }
 
-      y = Math.max(leftY + 3, y + (isDefaultQuotation ? 16 : 29));
+      y = Math.max(leftY + 1.5, y + (isDefaultQuotation ? 13 : 23));
       doc.setDrawColor(226, 232, 240);
-      doc.line(14, y, pageWidth - 14, y);
-      y += 5;
+      doc.line(10, y, pageWidth - 10, y);
+      y += 2.5;
 
       doc.setFillColor(254, 250, 243); // #FEFAF3
-      doc.roundedRect(14, y, pageWidth - 28, 22, 2, 2, 'F');
+      doc.roundedRect(10, y, pageWidth - 20, 15.5, 1.5, 1.5, 'F');
       doc.setDrawColor(234, 219, 206);
-      doc.roundedRect(14, y, pageWidth - 28, 22, 2, 2, 'S');
+      doc.roundedRect(10, y, pageWidth - 20, 15.5, 1.5, 1.5, 'S');
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
+      doc.setFontSize(7.5);
       doc.setTextColor(148, 163, 184);
-      doc.text('BILLED TO (CUSTOMER):', 18, y + 6);
-      doc.setFontSize(11);
-      doc.setTextColor(15, 23, 42);
-      doc.text(invoice.customerName, 18, y + 12);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Phone: ${invoice.customerPhone || 'N/A'}`, 18, y + 17);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(148, 163, 184);
-      doc.text('TERMINAL & OPERATOR:', pageWidth - 18, y + 6, { align: 'right' });
+      doc.text('BILLED TO (CUSTOMER):', 13.5, y + 4.2);
       doc.setFontSize(9.5);
       doc.setTextColor(15, 23, 42);
-      doc.text(`Cashier: ${invoice.cashierName}`, pageWidth - 18, y + 12, { align: 'right' });
+      doc.text(invoice.customerName, 13.5, y + 9);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
+      doc.setFontSize(8);
       doc.setTextColor(71, 85, 105);
-      doc.text(`Terminal ID: ${invoice.deviceId}`, pageWidth - 18, y + 17, { align: 'right' });
+      doc.text(`Phone: ${invoice.customerPhone || 'N/A'}`, 13.5, y + 13);
 
-      y += isDefaultQuotation ? 24 : 26;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text('TERMINAL & OPERATOR:', pageWidth - 13.5, y + 4.2, { align: 'right' });
+      doc.setFontSize(8.8);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Cashier: ${invoice.cashierName}`, pageWidth - 13.5, y + 9, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Terminal ID: ${invoice.deviceId}`, pageWidth - 13.5, y + 13, { align: 'right' });
+
+      y += 17.5;
 
       if (invoice.id.startsWith('DEFAULT-')) {
         doc.setFillColor(254, 242, 242);
-        doc.roundedRect(14, y, pageWidth - 28, 5, 1, 1, 'F');
+        doc.roundedRect(10, y, pageWidth - 20, 4.8, 1, 1, 'F');
         doc.setDrawColor(254, 202, 202);
-        doc.roundedRect(14, y, pageWidth - 28, 5, 1, 1, 'S');
+        doc.roundedRect(10, y, pageWidth - 20, 4.8, 1, 1, 'S');
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
+        doc.setFontSize(8);
         doc.setTextColor(220, 38, 38);
-        doc.text('QUOTATION', pageWidth / 2, y + 3.6, { align: 'center' });
-        y += 6.5;
+        doc.text('QUOTATION', pageWidth / 2, y + 3.4, { align: 'center' });
+        y += 6.2;
       }
 
       const tableData = invoice.items.map((it, idx) => [
@@ -416,117 +416,121 @@ export function downloadInvoicePDF(
 
       autoTableFunc(doc, {
         startY: y,
-        margin: { left: 14, right: 14 },
+        margin: { left: 10, right: 10 },
         theme: 'grid',
-        styles: { fontSize: 8.5, cellPadding: 2.5, font: 'helvetica', lineColor: [226, 232, 240] },
+        styles: { fontSize: 8, cellPadding: 1.25, font: 'helvetica', lineColor: [226, 232, 240] },
         head: [['#', 'Material Description', 'SKU', 'Quantity', 'Rate', 'Total']],
-        headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
+        headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', cellPadding: 1.6 },
         columnStyles: {
           0: { cellWidth: 10, halign: 'center' },
-          1: { cellWidth: 70, fontStyle: 'bold' },
+          1: { cellWidth: 76, fontStyle: 'bold' },
           2: { cellWidth: 32, font: 'courier' },
           3: { cellWidth: 26, halign: 'right' },
           4: { cellWidth: 24, halign: 'right' },
-          5: { cellWidth: 20, halign: 'right', fontStyle: 'bold' },
+          5: { cellWidth: 22, halign: 'right', fontStyle: 'bold' },
         },
         body: tableData,
       });
 
-      y = ((doc as any).lastAutoTable?.finalY || y) + 6;
+      y = ((doc as any).lastAutoTable?.finalY || y) + 3.5;
 
-      const summaryStartX = pageWidth - 90;
+      const summaryStartX = pageWidth - 82;
       const curr = settings.currencySymbol || 'OMR';
       const vatPct = settings.vatPercent ?? 5;
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       doc.setTextColor(71, 85, 105);
-      doc.text('Subtotal:', summaryStartX, y + 4);
-      doc.text(`${curr} ${formatCurrencyAmount(invoice.subtotal)}`, pageWidth - 14, y + 4, { align: 'right' });
-      doc.text('Discount:', summaryStartX, y + 9);
-      doc.text(`-${curr} ${formatCurrencyAmount(invoice.discountAmount)}`, pageWidth - 14, y + 9, { align: 'right' });
-      doc.text(`VAT (${vatPct}%):`, summaryStartX, y + 14);
-      doc.text(`${curr} ${formatCurrencyAmount(invoice.vatTaxAmount || 0)}`, pageWidth - 14, y + 14, { align: 'right' });
+      doc.text('Subtotal:', summaryStartX, y + 3.2);
+      doc.text(`${curr} ${formatCurrencyAmount(invoice.subtotal)}`, pageWidth - 10, y + 3.2, { align: 'right' });
+      doc.text('Discount:', summaryStartX, y + 7.2);
+      doc.text(`-${curr} ${formatCurrencyAmount(invoice.discountAmount)}`, pageWidth - 10, y + 7.2, { align: 'right' });
+      doc.text(`VAT (${vatPct}%):`, summaryStartX, y + 11.2);
+      doc.text(`${curr} ${formatCurrencyAmount(invoice.vatTaxAmount || 0)}`, pageWidth - 10, y + 11.2, { align: 'right' });
 
       doc.setDrawColor(15, 23, 42);
-      doc.setLineWidth(0.4);
-      doc.line(summaryStartX, y + 17, pageWidth - 14, y + 17);
+      doc.setLineWidth(0.35);
+      doc.line(summaryStartX, y + 13.5, pageWidth - 10, y + 13.5);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10.5);
+      doc.setFontSize(9.5);
       doc.setTextColor(15, 23, 42);
-      doc.text('Grand Total:', summaryStartX, y + 22);
-      doc.text(`${curr} ${formatCurrencyAmount(invoice.grandTotal)}`, pageWidth - 14, y + 22, { align: 'right' });
+      doc.text('Grand Total:', summaryStartX, y + 17.5);
+      doc.text(`${curr} ${formatCurrencyAmount(invoice.grandTotal)}`, pageWidth - 10, y + 17.5, { align: 'right' });
 
       if (!isDefaultQuotation) {
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
+        doc.setFontSize(8.5);
         doc.setTextColor(22, 163, 74);
-        doc.text('Amount Paid:', summaryStartX, y + 27);
-        doc.text(`${curr} ${formatCurrencyAmount(invoice.totalPaid)}`, pageWidth - 14, y + 27, { align: 'right' });
+        doc.text('Amount Paid:', summaryStartX, y + 21.5);
+        doc.text(`${curr} ${formatCurrencyAmount(invoice.totalPaid)}`, pageWidth - 10, y + 21.5, { align: 'right' });
 
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(invoice.dueAmount > 0 ? 225 : 22, invoice.dueAmount > 0 ? 29 : 163, invoice.dueAmount > 0 ? 72 : 74);
-        doc.text('Remaining Due:', summaryStartX, y + 32);
+        doc.text('Remaining Due:', summaryStartX, y + 25.5);
         doc.text(
           invoice.dueAmount > 0
             ? `${curr} ${formatCurrencyAmount(invoice.dueAmount)}`
             : `${curr} 0.000`,
-          pageWidth - 14,
-          y + 32,
+          pageWidth - 10,
+          y + 25.5,
           { align: 'right' }
         );
 
         // Amount Paid in Words
-        y += 37;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
-        doc.setTextColor(71, 85, 105);
-        doc.text('Amount Paid in Words:', 14, y);
-        doc.setFont('helvetica', 'italic');
-        doc.text(numberToWords(invoice.totalPaid, curr), 52, y);
-
-        // Terms & Conditions block in A4 PDF
-        const termsText = getEffectiveInvoiceTerms(settings);
-        const termsY = Math.max(y + 36, 210);
-
-        doc.setFillColor(254, 250, 243);
-        doc.roundedRect(14, termsY, pageWidth - 28, 24, 1.5, 1.5, 'F');
-        doc.setDrawColor(234, 219, 206);
-        doc.roundedRect(14, termsY, pageWidth - 28, 24, 1.5, 1.5, 'S');
-
+        y += 30;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8);
-        doc.setTextColor(196, 154, 69);
-        doc.text('TERMS & CONDITIONS:', 18, termsY + 5.5);
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7.5);
         doc.setTextColor(71, 85, 105);
-        const termsLines = doc.splitTextToSize(termsText, pageWidth - 36);
-        doc.text(termsLines.slice(0, 5), 18, termsY + 10.5);
+        doc.text('Amount Paid in Words:', 10, y);
+        doc.setFont('helvetica', 'italic');
+        doc.text(numberToWords(invoice.totalPaid, curr), 45, y);
 
-        const sigY = termsY + 36;
-        if (sigY < 280) {
-          doc.setDrawColor(203, 213, 225);
-          doc.line(18, sigY, 68, sigY);
-          doc.line(pageWidth - 68, sigY, pageWidth - 18, sigY);
+        // Compact Terms & Conditions block in A4 PDF
+        const termsText = getEffectiveInvoiceTerms(settings);
+        const termsY = y + 4.5;
+
+        if (termsY < 260) {
+          doc.setFillColor(254, 250, 243);
+          doc.roundedRect(10, termsY, pageWidth - 20, 18.5, 1.5, 1.5, 'F');
+          doc.setDrawColor(234, 219, 206);
+          doc.roundedRect(10, termsY, pageWidth - 20, 18.5, 1.5, 1.5, 'S');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7.5);
+          doc.setTextColor(196, 154, 69);
+          doc.text('TERMS & CONDITIONS:', 13.5, termsY + 4.2);
 
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8);
-          doc.setTextColor(100, 116, 139);
-          doc.text('Customer Signature', 43, sigY + 4, { align: 'center' });
-          doc.text('Authorized Signatory', pageWidth - 43, sigY + 4, { align: 'center' });
+          doc.setFontSize(7);
+          doc.setTextColor(71, 85, 105);
+          const termsLines = doc.splitTextToSize(termsText, pageWidth - 28);
+          doc.text(termsLines.slice(0, 4), 13.5, termsY + 8.2);
+
+          const sigY = Math.min(termsY + 28, 286);
+          if (sigY < 290) {
+            doc.setDrawColor(203, 213, 225);
+            doc.line(14, sigY, 64, sigY);
+            doc.line(pageWidth - 64, sigY, pageWidth - 14, sigY);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text('Customer Signature', 39, sigY + 3.5, { align: 'center' });
+            doc.text('Authorized Signatory', pageWidth - 39, sigY + 3.5, { align: 'center' });
+          }
         }
       } else {
-        const sigY = Math.min(Math.max(y + 42, 215), 270);
-        doc.setDrawColor(203, 213, 225);
-        doc.line(18, sigY, 68, sigY);
-        doc.line(pageWidth - 68, sigY, pageWidth - 18, sigY);
+        const sigY = Math.min(y + 30, 286);
+        if (sigY < 290) {
+          doc.setDrawColor(203, 213, 225);
+          doc.line(14, sigY, 64, sigY);
+          doc.line(pageWidth - 64, sigY, pageWidth - 14, sigY);
 
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
-        doc.setTextColor(100, 116, 139);
-        doc.text('Customer Signature', 43, sigY + 4, { align: 'center' });
-        doc.text('Authorized Signatory', pageWidth - 43, sigY + 4, { align: 'center' });
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(100, 116, 139);
+          doc.text('Customer Signature', 39, sigY + 3.5, { align: 'center' });
+          doc.text('Authorized Signatory', pageWidth - 39, sigY + 3.5, { align: 'center' });
+        }
       }
 
       const blob = doc.output('blob');
@@ -552,14 +556,14 @@ export function generateInvoiceHTML(
     .map(
       (it, idx) => `
     <tr>
-      ${!isThermal ? `<td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${idx + 1}</td>` : ''}
-      <td style="border: 1px solid #cbd5e1; padding: 6px;">
+      ${!isThermal ? `<td style="border: 1px solid #cbd5e1; padding: 3px 5px; text-align: center;">${idx + 1}</td>` : ''}
+      <td style="border: 1px solid #cbd5e1; padding: 3px 5px; line-height: 1.2;">
         <strong>${cleanItemName(it.productName)}</strong>
-        ${!isThermal ? `<div style="font-size: 11px; color: #64748b;">SKU: ${it.sku}</div>` : ''}
+        ${!isThermal ? `<span style="font-size: 10px; color: #64748b; margin-left: 6px; font-family: monospace;">(${it.sku})</span>` : ''}
       </td>
-      <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">${it.quantity} ${it.unit}</td>
-      <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: right;">${settings.currencySymbol}${it.unitPrice.toLocaleString()}</td>
-      <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: right; font-weight: bold;">${settings.currencySymbol}${it.total.toLocaleString()}</td>
+      <td style="border: 1px solid #cbd5e1; padding: 3px 5px; text-align: right; white-space: nowrap;">${it.quantity} ${it.unit}</td>
+      <td style="border: 1px solid #cbd5e1; padding: 3px 5px; text-align: right; white-space: nowrap;">${settings.currencySymbol}${it.unitPrice.toLocaleString()}</td>
+      <td style="border: 1px solid #cbd5e1; padding: 3px 5px; text-align: right; font-weight: bold; white-space: nowrap;">${settings.currencySymbol}${it.total.toLocaleString()}</td>
     </tr>
   `
     )
@@ -574,86 +578,89 @@ export function generateInvoiceHTML(
     @media print {
       body { margin: 0; padding: 0; background: #fff; }
       .no-print { display: none !important; }
-      @page { margin: 8mm; size: ${isThermal ? '80mm auto' : 'A4'}; }
+      @page { margin: 5mm; size: ${isThermal ? '80mm auto' : 'A4'}; }
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #0f172a;
       background: #f8fafc;
       margin: 0;
-      padding: 20px;
+      padding: ${isThermal ? '8px' : '10px'};
     }
     .invoice-card {
-      max-width: ${isThermal ? '360px' : '780px'};
+      max-width: ${isThermal ? '360px' : '820px'};
       margin: 0 auto;
       background: #fff;
-      padding: ${isThermal ? '16px' : '32px'};
+      padding: ${isThermal ? '10px' : '14px 18px'};
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 6px;
     }
     .header-bar {
       border-bottom: 2px solid #0f172a;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
+      padding-bottom: 7px;
+      margin-bottom: 8px;
     }
     .biz-name {
-      font-size: ${isThermal ? '16px' : '20px'};
+      font-size: ${isThermal ? '15px' : '18px'};
       font-weight: 800;
       color: #0f172a;
       margin: 0;
       text-transform: uppercase;
-      line-height: 1.25;
+      line-height: 1.2;
       word-break: break-word;
       overflow-wrap: break-word;
     }
     .meta-box {
       background: #f8fafc;
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-size: 12px;
-      margin-bottom: 16px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      line-height: 1.35;
+      margin-bottom: 8px;
       border: 1px solid #e2e8f0;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12px;
-      margin-bottom: 16px;
+      font-size: 11px;
+      margin-bottom: 8px;
     }
     th {
       background: #0f172a;
       color: #ffffff;
-      padding: 8px;
+      padding: 4px 6px;
+      font-size: 10.5px;
       text-align: left;
     }
     .totals {
       width: 100%;
-      margin-top: 10px;
-      font-size: 13px;
+      margin-top: 4px;
+      margin-bottom: 4px;
+      font-size: 11.5px;
     }
-    .totals td { padding: 4px 0; }
+    .totals td { padding: 1.5px 0; }
     .grand-total {
-      font-size: 15px;
+      font-size: 13px;
       font-weight: 800;
       color: #0f172a;
-      border-top: 2px solid #0f172a;
-      padding-top: 6px;
+      border-top: 1.5px solid #0f172a;
+      padding-top: 4px;
     }
     .actions-bar {
-      margin-bottom: 16px;
+      margin-bottom: 10px;
       display: flex;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
     }
     .btn {
       background: #C49A45;
       color: #fff;
       border: none;
-      padding: 8px 16px;
+      padding: 6px 14px;
       font-weight: bold;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 13px;
+      font-size: 12px;
     }
   </style>
 </head>
@@ -664,25 +671,25 @@ export function generateInvoiceHTML(
   </div>
   <div class="invoice-card">
     <div class="header-bar">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
         <div style="flex: 1; min-width: 0;">
-          ${settings.logoUrl ? `<img src="${settings.logoUrl}" style="height: 44px; max-width: 140px; object-fit: contain; margin-bottom: 6px; display: block;" alt="Shop Logo" />` : ''}
+          ${settings.logoUrl ? `<img src="${settings.logoUrl}" style="height: 34px; max-width: 120px; object-fit: contain; margin-bottom: 4px; display: block;" alt="Shop Logo" />` : ''}
           <h1 class="biz-name">${settings.businessName}</h1>
-          <div style="font-size: 11px; color: #475569; margin-top: 4px; line-height: 1.4; word-break: break-word;">
+          <div style="font-size: 10px; color: #475569; margin-top: 2px; line-height: 1.3; word-break: break-word;">
             ${settings.tagline}<br>
             ${settings.address} &middot; Phone: ${settings.phone}<br>
-            Trade License / VAT BIN: ${settings.taxId}
+            VAT IN: ${settings.taxId}
           </div>
         </div>
         <div style="text-align: right; flex-shrink: 0;">
           ${!isDefaultQuotation ? `
-          <div style="display: inline-block; padding: 4px 12px; background: #0f172a; color: #ffffff; font-weight: bold; font-size: 11px; text-transform: uppercase; border-radius: 4px; margin-bottom: 6px;">
-            COMMERCIAL INVOICE
+          <div style="display: inline-block; padding: 3px 10px; background: #0f172a; color: #ffffff; font-weight: bold; font-size: 10.5px; text-transform: uppercase; border-radius: 4px; margin-bottom: 4px;">
+            TAX INVOICE
           </div>` : ''}
-          <div style="font-size: 12px; color: #334155; font-family: monospace;"><strong>Invoice #:</strong> ${invoice.id}</div>
-          <div style="font-size: 11px; color: #64748b;"><strong>Date:</strong> ${new Date(invoice.createdAt).toLocaleDateString()}</div>
+          <div style="font-size: 11px; color: #334155; font-family: monospace;"><strong>Invoice #:</strong> ${invoice.id}</div>
+          <div style="font-size: 10px; color: #64748b;"><strong>Date:</strong> ${new Date(invoice.createdAt).toLocaleDateString()}</div>
           ${!isDefaultQuotation ? `
-          <div style="font-size: 11px; font-weight: bold; text-transform: uppercase; margin-top: 4px; color: ${invoice.dueAmount <= 0 ? '#16a34a' : '#e11d48'};">
+          <div style="font-size: 10px; font-weight: bold; text-transform: uppercase; margin-top: 2px; color: ${invoice.dueAmount <= 0 ? '#16a34a' : '#e11d48'};">
             STATUS: ${invoice.dueAmount <= 0 ? 'PAID' : 'UNPAID'}
           </div>` : ''}
         </div>
@@ -703,8 +710,8 @@ export function generateInvoiceHTML(
       </div>
     </div>
     ${invoice.id.startsWith('DEFAULT-') ? `
-    <div style="width: 100%; box-sizing: border-box; padding: 3px 8px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 5px; text-align: center; margin-bottom: 10px;">
-      <h2 style="margin: 0; font-size: 11px; line-height: 1.2; font-weight: 800; color: #dc2626; letter-spacing: 2px; text-transform: uppercase;">
+    <div style="width: 100%; box-sizing: border-box; padding: 2px 6px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 4px; text-align: center; margin-bottom: 6px;">
+      <h2 style="margin: 0; font-size: 10.5px; line-height: 1.2; font-weight: 800; color: #dc2626; letter-spacing: 2px; text-transform: uppercase;">
         QUOTATION
       </h2>
     </div>
@@ -712,7 +719,7 @@ export function generateInvoiceHTML(
     <table>
       <thead>
         <tr>
-          ${!isThermal ? '<th style="width: 30px; text-align: center;">#</th>' : ''}
+          ${!isThermal ? '<th style="width: 26px; text-align: center;">#</th>' : ''}
           <th>Material Description</th>
           <th style="text-align: right;">Quantity</th>
           <th style="text-align: right;">Rate</th>
@@ -756,20 +763,20 @@ export function generateInvoiceHTML(
     </table>
 
     ${!isDefaultQuotation ? `
-    <div style="margin-top: 10px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: ${isThermal ? '9.5px' : '10.5px'}; color: #334155;">
+    <div style="margin-top: 6px; padding: 5px 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; font-size: ${isThermal ? '9px' : '10px'}; color: #334155;">
       <strong>Amount Paid in Words:</strong> <span style="font-style: italic; font-family: monospace;">${numberToWords(invoice.totalPaid, settings.currencySymbol)}</span>
     </div>
-    <div style="margin-top: 20px; padding: 12px 14px; background: #FEFAF3; border: 1px solid #EADBCE; border-radius: 8px; font-size: ${isThermal ? '10px' : '11px'}; color: #475569; line-height: 1.5;">
-      <strong style="color: #1e293b; display: block; margin-bottom: 4px; font-size: 11px; text-transform: uppercase;">Terms & Conditions:</strong>
+    <div style="margin-top: 8px; padding: 6px 10px; background: #FEFAF3; border: 1px solid #EADBCE; border-radius: 6px; font-size: ${isThermal ? '9px' : '9.5px'}; color: #475569; line-height: 1.35;">
+      <strong style="color: #1e293b; display: block; margin-bottom: 2px; font-size: 10px; text-transform: uppercase;">Terms & Conditions:</strong>
       <div style="white-space: pre-line;">${getEffectiveInvoiceTerms(settings)}</div>
     </div>` : ''}
     ${
       !isThermal
-        ? `<div style="display: flex; justify-content: space-between; margin-top: 40px; padding-top: 10px; font-size: 11px; color: #64748b; text-align: center;">
-            <div style="width: 160px; border-top: 1px solid #cbd5e1; padding-top: 4px;">Customer Signature</div>
-            <div style="width: 160px; border-top: 1px solid #cbd5e1; padding-top: 4px;">Authorized Signatory</div>
+        ? `<div style="display: flex; justify-content: space-between; margin-top: 22px; padding-top: 6px; font-size: 10px; color: #64748b; text-align: center;">
+            <div style="width: 150px; border-top: 1px solid #cbd5e1; padding-top: 3px;">Customer Signature</div>
+            <div style="width: 150px; border-top: 1px solid #cbd5e1; padding-top: 3px;">Authorized Signatory</div>
           </div>`
-        : `<div style="text-align: center; margin-top: 14px; font-size: 10px; color: #64748b;">*** THANK YOU FOR YOUR BUSINESS ***</div>`
+        : `<div style="text-align: center; margin-top: 10px; font-size: 9.5px; color: #64748b;">*** THANK YOU FOR YOUR BUSINESS ***</div>`
     }
   </div>
   <script>
@@ -832,6 +839,9 @@ export interface DailyReportPrintParams {
   selectedDate: string;
   settings: CompanySettings;
   dayGrossSales: number;
+  dayPaidSales?: number;
+  dayDuesCollectedTotal?: number;
+  dayPendingDue?: number;
   dayReturnsTotal: number;
   dayNetIncome: number;
   dayTotalExpense: number;
@@ -922,7 +932,7 @@ export function printDailyReportSafely(data: DailyReportPrintParams) {
       <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800; word-break: break-word;">${data.settings.businessName}</h2>
       <p style="margin: 0; color: #475569; font-size: 11px;">${data.settings.tagline || ''}</p>
       <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${data.settings.address} &middot; Phone: ${data.settings.phone}</p>
-      <p style="margin: 2px 0 0 0; font-weight: bold; font-size: 11px;">Trade License / BIN: ${data.settings.taxId || 'N/A'}</p>
+      <p style="margin: 2px 0 0 0; font-weight: bold; font-size: 11px;">VAT IN: ${data.settings.taxId || 'N/A'}</p>
     </div>
     <div style="text-align: right; flex-shrink: 0;">
       <span style="display: inline-block; background: #0f172a; color: white; font-weight: bold; padding: 4px 10px; border-radius: 4px; font-size: 11px;">DAILY FINANCIAL REPORT</span>
@@ -935,7 +945,7 @@ export function printDailyReportSafely(data: DailyReportPrintParams) {
     <div class="kpi-card">
       <div style="font-size: 10px; color: #166534; font-weight: bold; text-transform: uppercase;">Total Day Revenue</div>
       <div style="font-size: 18px; font-weight: 800; color: #16a34a; font-family: monospace; white-space: nowrap;">${data.settings.currencySymbol} ${data.dayNetIncome.toLocaleString()}</div>
-      <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Gross: ${data.settings.currencySymbol}${data.dayGrossSales.toLocaleString()} | Returns: -${data.settings.currencySymbol}${data.dayReturnsTotal.toLocaleString()}</div>
+      <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Paid Sales: ${data.settings.currencySymbol}${(data.dayPaidSales ?? data.dayGrossSales).toLocaleString()} | Due Recv: +${data.settings.currencySymbol}${(data.dayDuesCollectedTotal ?? 0).toLocaleString()}${data.dayReturnsTotal > 0 ? ` | Returns: -${data.settings.currencySymbol}${data.dayReturnsTotal.toLocaleString()}` : ''}</div>
       <div style="font-size: 9.5px; color: #047857; margin-top: 4px; border-top: 1px solid #cbd5e1; padding-top: 3px;">
         Cash: <strong>${data.settings.currencySymbol} ${(data.dayCashRevenue ?? data.dayTotalPaidCash).toLocaleString()}</strong> &middot; 
         Bank Transfer: <strong>${data.settings.currencySymbol} ${(data.dayBankTransferRevenue ?? 0).toLocaleString()}</strong>
@@ -1148,7 +1158,7 @@ export function printMonthlyReportSafely(data: MonthlyReportPrintParams) {
       <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800; word-break: break-word;">${data.settings.businessName}</h2>
       <p style="margin: 0; color: #475569; font-size: 11px;">${data.settings.tagline || ''}</p>
       <p style="margin: 2px 0 0 0; color: #475569; font-size: 11px;">${data.settings.address} &middot; Phone: ${data.settings.phone}</p>
-      <p style="margin: 2px 0 0 0; font-weight: bold; font-size: 11px;">Trade License / BIN: ${data.settings.taxId || 'N/A'}</p>
+      <p style="margin: 2px 0 0 0; font-weight: bold; font-size: 11px;">VAT IN: ${data.settings.taxId || 'N/A'}</p>
     </div>
     <div style="text-align: right; flex-shrink: 0;">
       <span style="display: inline-block; background: #0f172a; color: white; font-weight: bold; padding: 4px 10px; border-radius: 4px; font-size: 11px;">MONTHLY FINANCIAL STATEMENT</span>

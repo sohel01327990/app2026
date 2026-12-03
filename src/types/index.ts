@@ -133,6 +133,13 @@ export interface Category {
   description?: string;
 }
 
+export interface UnitOfMeasure {
+  id: string;
+  name: string;
+  description?: string;
+  createdAt?: string;
+}
+
 export type MaterialCategory = string;
 
 export type MaterialUnit =
@@ -185,6 +192,7 @@ export interface SplitPayment {
   method: PaymentMethod;
   amount: number;
   reference?: string;
+  isDueCollection?: boolean;
 }
 
 export interface InvoiceItem {

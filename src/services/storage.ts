@@ -14,12 +14,14 @@ import {
   CashWithdrawal,
   VendorCategory,
   DefaultInvoiceDraft,
+  UnitOfMeasure,
 } from '../types';
 import {
   INITIAL_COMPANY_SETTINGS,
   INITIAL_ROLES,
   INITIAL_USERS,
   INITIAL_CATEGORIES,
+  INITIAL_UNITS,
   INITIAL_PRODUCTS,
   INITIAL_CUSTOMERS,
   INITIAL_SUPPLIERS,
@@ -36,6 +38,7 @@ const KEYS = {
   ROLES: 'allnoor_roles_v4',
   USERS: 'allnoor_users_v4',
   CATEGORIES: 'allnoor_categories_v4',
+  UNITS: 'allnoor_units_v4',
   VENDOR_CATEGORIES: 'allnoor_vendor_categories_v4',
   CURRENT_USER_ID: 'allnoor_current_user_v4',
   PRODUCTS: 'allnoor_products_v4',
@@ -105,6 +108,18 @@ export const StorageService = {
   },
   saveCategories(categories: Category[]): void {
     safeSet(KEYS.CATEGORIES, categories);
+  },
+
+  getUnits(): UnitOfMeasure[] {
+    const units = safeGet<UnitOfMeasure[]>(KEYS.UNITS, []);
+    if (!units || units.length === 0) {
+      safeSet(KEYS.UNITS, INITIAL_UNITS);
+      return INITIAL_UNITS;
+    }
+    return units;
+  },
+  saveUnits(units: UnitOfMeasure[]): void {
+    safeSet(KEYS.UNITS, units);
   },
 
   getRoles(): DynamicRole[] {
@@ -289,6 +304,7 @@ export const StorageService = {
       data: {
         settings: this.getCompanySettings(),
         categories: this.getCategories(),
+        units: this.getUnits(),
         roles: this.getRoles(),
         users: this.getUsers(),
         products: this.getProducts(),
@@ -314,6 +330,7 @@ export const StorageService = {
       const { data } = parsed;
       if (data.settings) safeSet(KEYS.SETTINGS, data.settings);
       if (data.categories) safeSet(KEYS.CATEGORIES, data.categories);
+      if (data.units) safeSet(KEYS.UNITS, data.units);
       if (data.roles) safeSet(KEYS.ROLES, data.roles);
       if (data.users) safeSet(KEYS.USERS, data.users);
       if (data.products) safeSet(KEYS.PRODUCTS, data.products);
@@ -335,6 +352,7 @@ export const StorageService = {
   resetToFactoryDefaults(): void {
     safeSet(KEYS.SETTINGS, INITIAL_COMPANY_SETTINGS);
     safeSet(KEYS.CATEGORIES, INITIAL_CATEGORIES);
+    safeSet(KEYS.UNITS, INITIAL_UNITS);
     safeSet(KEYS.ROLES, INITIAL_ROLES);
     safeSet(KEYS.USERS, INITIAL_USERS);
     safeSet(KEYS.PRODUCTS, []);

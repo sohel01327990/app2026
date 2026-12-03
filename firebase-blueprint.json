@@ -296,6 +296,18 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["id", "period"]
+    },
+    "UnitOfMeasure": {
+      "title": "UnitOfMeasure",
+      "description": "Custom and standard units of measure created and managed by Admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "name"]
     }
   },
   "firestore": {
@@ -306,6 +318,10 @@
     "/categories/{categoryId}": {
       "schema": "Category",
       "description": "Store categories created and managed by Admin"
+    },
+    "/units/{unitId}": {
+      "schema": "UnitOfMeasure",
+      "description": "Units of measure managed dynamically by Admin"
     },
     "/products/{productId}": {
       "schema": "Product",

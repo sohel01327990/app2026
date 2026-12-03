@@ -16,6 +16,8 @@ import {
   Tag,
   Printer,
   X,
+  Ruler,
+  CheckCircle2,
 } from 'lucide-react';
 
 export const InventoryModule: React.FC = () => {
@@ -23,6 +25,10 @@ export const InventoryModule: React.FC = () => {
     products,
     categories,
     addCategory,
+    units,
+    addUnit,
+    updateUnit,
+    deleteUnit,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -41,6 +47,13 @@ export const InventoryModule: React.FC = () => {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [newCatName, setNewCatName] = useState('');
+  const [showUnitModal, setShowUnitModal] = useState(false);
+  const [newUnitName, setNewUnitName] = useState('');
+  const [newUnitDesc, setNewUnitDesc] = useState('');
+  const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
+  const [showInlineAddUnit, setShowInlineAddUnit] = useState(false);
+  const [inlineNewUnitName, setInlineNewUnitName] = useState('');
+  const [unitSavedToast, setUnitSavedToast] = useState('');
   const [showInwardModal, setShowInwardModal] = useState(false);
   const [showWasteModal, setShowWasteModal] = useState(false);
   const [showCalcModal, setShowCalcModal] = useState(false);
@@ -48,12 +61,15 @@ export const InventoryModule: React.FC = () => {
   const [selectedStickerProduct, setSelectedStickerProduct] = useState<Product | null>(null);
   const [stickerCopies, setStickerCopies] = useState<number>(1);
 
+  const canManageUnits =
+    currentRole.permissions.canManageSettings || currentRole.permissions.canManageCategories;
+
   // Product Form state
   const [formName, setFormName] = useState('');
   const [formSku, setFormSku] = useState('');
   const [formBarcode, setFormBarcode] = useState('');
   const [formCategory, setFormCategory] = useState('');
-  const [formUnit, setFormUnit] = useState<MaterialUnit>('Bag');
+  const [formUnit, setFormUnit] = useState<MaterialUnit>(() => units[0]?.name || 'Bag');
   const [formCost, setFormCost] = useState(400);
   const [formRegular, setFormRegular] = useState(460);
   const [formMin, setFormMin] = useState(430);
@@ -184,7 +200,10 @@ export const InventoryModule: React.FC = () => {
     setFormSku(`SKU-${Date.now().toString().slice(-5)}`);
     setFormBarcode(`${Date.now()}`.slice(-12));
     setFormCategory(categories[0]?.name || 'General');
-    setFormUnit('Bag');
+    setFormUnit(units[0]?.name || 'Bag');
+    setShowInlineAddUnit(false);
+    setInlineNewUnitName('');
+    setUnitSavedToast('');
     setFormCost(400);
     setFormRegular(460);
     setFormMin(430);
@@ -202,6 +221,9 @@ export const InventoryModule: React.FC = () => {
     setFormBarcode(prod.barcode);
     setFormCategory(prod.category);
     setFormUnit(prod.unit);
+    setShowInlineAddUnit(false);
+    setInlineNewUnitName('');
+    setUnitSavedToast('');
     setFormCost(prod.costPrice);
     setFormRegular(prod.regularPrice);
     setFormMin(prod.minSellingPrice);
@@ -209,6 +231,19 @@ export const InventoryModule: React.FC = () => {
     setFormThreshold(prod.minStockThreshold);
     setFormBrand(prod.brand);
     setShowProductModal(true);
+  };
+
+  const handleQuickAddUnit = () => {
+    const clean = inlineNewUnitName.trim();
+    if (!clean) return;
+    const created = addUnit(clean);
+    if (created) {
+      setFormUnit(created.name as MaterialUnit);
+      setUnitSavedToast(`"${created.name}" saved to database`);
+      setTimeout(() => setUnitSavedToast(''), 3000);
+    }
+    setInlineNewUnitName('');
+    setShowInlineAddUnit(false);
   };
 
   const handleSaveProduct = (e: React.FormEvent) => {
@@ -222,13 +257,24 @@ export const InventoryModule: React.FC = () => {
     }
 
     setNameError('');
+    let effectiveUnit = formUnit;
+    if (showInlineAddUnit && inlineNewUnitName.trim() && canManageUnits) {
+      const createdUnit = addUnit(inlineNewUnitName.trim());
+      if (createdUnit) {
+        effectiveUnit = createdUnit.name as MaterialUnit;
+        setFormUnit(effectiveUnit);
+      }
+      setInlineNewUnitName('');
+      setShowInlineAddUnit(false);
+    }
+
     if (editingProduct) {
       updateProduct(editingProduct.id, {
         name: cleanName,
         sku: formSku.trim().toUpperCase(),
         barcode: formBarcode.trim(),
         category: formCategory,
-        unit: formUnit,
+        unit: effectiveUnit,
         costPrice: Number(formCost),
         regularPrice: Number(formRegular),
         minSellingPrice: Number(formMin),
@@ -242,7 +288,7 @@ export const InventoryModule: React.FC = () => {
         sku: formSku.trim().toUpperCase(),
         barcode: formBarcode.trim() || `${Date.now()}`.slice(-12),
         category: formCategory,
-        unit: formUnit,
+        unit: effectiveUnit,
         costPrice: Number(formCost),
         regularPrice: Number(formRegular),
         minSellingPrice: Number(formMin),
@@ -305,6 +351,16 @@ export const InventoryModule: React.FC = () => {
             >
               <Tag className="w-3.5 h-3.5 text-[#C49A45]" />
               <span>Categories</span>
+            </button>
+          )}
+
+          {canManageUnits && (
+            <button
+              onClick={() => setShowUnitModal(true)}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold cursor-pointer shadow-xs"
+            >
+              <Ruler className="w-3.5 h-3.5 text-[#C49A45]" />
+              <span>Units</span>
             </button>
           )}
 
@@ -408,31 +464,46 @@ export const InventoryModule: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
-              {filteredProducts.map((prod) => {
+              {filteredProducts.map((prod, idx) => {
                 const isLowStock = prod.currentStock <= prod.minStockThreshold;
                 return (
-                  <tr key={prod.id} className="hover:bg-[#FEFAF3] transition-colors">
+                  <tr
+                    key={prod.id}
+                    className={`group table-row-hover ${
+                      idx % 2 === 0 ? 'bg-white' : 'bg-[#FAF8F5]'
+                    }`}
+                  >
                     <td className="py-3 px-4">
-                      <span className="font-bold text-slate-900 block text-xs">{cleanItemName(prod.name)}</span>
-                      <span className="text-[10px] text-[#C49A45] font-mono font-bold">
+                      <span className="font-bold text-slate-900 group-hover:text-white block text-xs">
+                        {cleanItemName(prod.name)}
+                      </span>
+                      <span className="text-[10px] text-[#C49A45] group-hover:text-white/90 font-mono font-bold">
                         {prod.sku} &middot; Barcode: {prod.barcode}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-medium text-slate-800">{prod.category}</td>
+                    <td className="py-3 px-4 font-medium text-slate-800 group-hover:text-white">
+                      {prod.category}
+                    </td>
                     {currentRole.permissions.canViewPurchasePrice && (
-                      <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums">
+                      <td className="py-3 px-4 text-right font-mono text-slate-500 group-hover:text-white/95 tabular-nums">
                         {settings.currencySymbol}{prod.costPrice.toLocaleString()}
                       </td>
                     )}
-                    <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 tabular-nums">
+                    <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 group-hover:text-white tabular-nums">
                       {settings.currencySymbol}{prod.regularPrice.toLocaleString()}
-                      <span className="text-[10px] text-slate-400 font-normal ml-0.5">/{prod.unit}</span>
+                      <span className="text-[10px] text-slate-400 group-hover:text-white/85 font-normal ml-0.5">
+                        /{prod.unit}
+                      </span>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-rose-700 tabular-nums font-semibold">
+                    <td className="py-3 px-4 text-right font-mono text-rose-700 group-hover:text-white tabular-nums font-semibold">
                       {settings.currencySymbol}{prod.minSellingPrice.toLocaleString()}
                     </td>
                     <td className="py-3 px-4 text-right font-mono font-bold tabular-nums">
-                      <span className={isLowStock ? 'text-rose-600 font-extrabold' : 'text-emerald-700'}>
+                      <span
+                        className={`${
+                          isLowStock ? 'text-rose-600 font-extrabold' : 'text-emerald-700'
+                        } group-hover:text-white`}
+                      >
                         {prod.currentStock.toLocaleString()} {prod.unit}
                       </span>
                     </td>
@@ -440,8 +511,8 @@ export const InventoryModule: React.FC = () => {
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                           isLowStock
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            ? 'bg-rose-50 text-rose-700 border border-rose-200 group-hover:bg-white group-hover:text-rose-700 group-hover:border-white'
+                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200 group-hover:bg-white/25 group-hover:text-white group-hover:border-white/50'
                         }`}
                       >
                         {isLowStock ? 'Low Stock' : 'Sufficient'}
@@ -456,7 +527,7 @@ export const InventoryModule: React.FC = () => {
                             setSelectedStickerProduct(prod);
                             setStickerCopies(1);
                           }}
-                          className="p-1.5 rounded-lg bg-amber-50 hover:bg-[#C49A45] hover:text-white text-[#C49A45] border border-[#C49A45]/30 transition-colors cursor-pointer flex items-center gap-1"
+                          className="p-1.5 rounded-lg bg-amber-50 group-hover:bg-white group-hover:text-[#FF653F] group-hover:border-white hover:bg-[#C49A45] hover:text-white text-[#C49A45] border border-[#C49A45]/30 transition-colors cursor-pointer flex items-center gap-1"
                           title="Print Product Sticker Label (Material Name, SKU, Price)"
                         >
                           <Printer className="w-3.5 h-3.5" />
@@ -464,7 +535,7 @@ export const InventoryModule: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(prod)}
-                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-[#C49A45] hover:text-white text-slate-700 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-slate-100 group-hover:bg-white group-hover:text-[#FF653F] hover:bg-[#C49A45] hover:text-white text-slate-700 transition-colors cursor-pointer"
                           title="Edit Product"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -472,7 +543,7 @@ export const InventoryModule: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setProductToDelete(prod)}
-                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 border border-rose-200 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-rose-50 group-hover:bg-white group-hover:text-rose-600 group-hover:border-white hover:bg-rose-600 hover:text-white text-rose-600 border border-rose-200 transition-colors cursor-pointer"
                           title="Delete Product"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -643,21 +714,106 @@ export const InventoryModule: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">Unit of Measure</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-slate-700 font-bold">Unit of Measure</label>
+                    {canManageUnits && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowInlineAddUnit((prev) => !prev);
+                            setInlineNewUnitName('');
+                          }}
+                          className="text-[11px] font-bold text-[#C49A45] hover:text-[#97732a] hover:underline flex items-center gap-0.5 cursor-pointer"
+                          title="Add new unit of measure (Auto-saved to database)"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowUnitModal(true)}
+                          className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 hover:underline cursor-pointer"
+                          title="Manage all units of measure"
+                        >
+                          Manage
+                        </button>
+                      </div>
+                    )}
+                  </div>
                   <select
                     value={formUnit}
-                    onChange={(e) => setFormUnit(e.target.value as MaterialUnit)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '__ADD_NEW_UNIT__') {
+                        setShowInlineAddUnit(true);
+                        setInlineNewUnitName('');
+                      } else {
+                        setFormUnit(val as MaterialUnit);
+                      }
+                    }}
                     className="w-full px-3 py-2 rounded-xl bg-[#FEFAF3] border border-slate-300 text-slate-900 focus:bg-white focus:outline-none focus:border-[#C49A45]"
                   >
-                    <option value="Bag">Bag</option>
-                    <option value="Ton">Ton</option>
-                    <option value="CFT">CFT</option>
-                    <option value="Pcs">Pcs</option>
-                    <option value="Kg">Kg</option>
-                    <option value="Bundle">Bundle</option>
-                    <option value="SqFt">SqFt</option>
-                    <option value="Metter">Metter</option>
+                    {units.map((u) => (
+                      <option key={u.id} value={u.name}>
+                        {u.name}
+                      </option>
+                    ))}
+                    {formUnit && !units.some((u) => u.name === formUnit) && (
+                      <option value={formUnit}>{formUnit}</option>
+                    )}
+                    {canManageUnits && (
+                      <option value="__ADD_NEW_UNIT__">+ Add New Unit...</option>
+                    )}
                   </select>
+
+                  {showInlineAddUnit && canManageUnits && (
+                    <div className="mt-1.5 p-2 rounded-xl bg-[#FEFAF3] border border-[#C49A45]/50 space-y-1.5">
+                      <input
+                        type="text"
+                        autoFocus
+                        placeholder="New unit (e.g. Roll, Carton, Liter)"
+                        value={inlineNewUnitName}
+                        onChange={(e) => setInlineNewUnitName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleQuickAddUnit();
+                          } else if (e.key === 'Escape') {
+                            setShowInlineAddUnit(false);
+                          }
+                        }}
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-[#C49A45]"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleQuickAddUnit}
+                          disabled={!inlineNewUnitName.trim()}
+                          className="flex-1 py-1 px-2 text-[11px] font-bold rounded-lg bg-[#C49A45] hover:bg-[#b58c38] disabled:opacity-50 text-white cursor-pointer"
+                        >
+                          Save Unit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowInlineAddUnit(false);
+                            setInlineNewUnitName('');
+                          }}
+                          className="py-1 px-2 text-[11px] font-semibold rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {unitSavedToast && (
+                    <p className="mt-1 text-[10px] font-bold text-emerald-700 flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                      <span>{unitSavedToast}</span>
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Brand Name</label>
@@ -800,6 +956,146 @@ export const InventoryModule: React.FC = () => {
                 {categories.map((c) => (
                   <div key={c.id} className="p-2.5 rounded-xl bg-[#FEFAF3] border border-[#EADBCE] flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-800">{c.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dynamic Unit of Measure Management Modal */}
+      {showUnitModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl bg-white border border-[#EADBCE] shadow-2xl p-6 text-slate-900 space-y-4 my-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Ruler className="w-5 h-5 text-[#C49A45]" />
+                  <span>Unit of Measure Management</span>
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Custom units auto-save to Firebase Firestore & appear in product forms
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowUnitModal(false);
+                  setEditingUnitId(null);
+                  setNewUnitName('');
+                  setNewUnitDesc('');
+                }}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newUnitName.trim()) return;
+                if (editingUnitId) {
+                  updateUnit(editingUnitId, newUnitName.trim(), newUnitDesc.trim());
+                  setEditingUnitId(null);
+                } else {
+                  const created = addUnit(newUnitName.trim(), newUnitDesc.trim());
+                  if (created && showProductModal) {
+                    setFormUnit(created.name as MaterialUnit);
+                  }
+                }
+                setNewUnitName('');
+                setNewUnitDesc('');
+              }}
+              className="space-y-2.5 p-3.5 rounded-2xl bg-[#FEFAF3] border border-[#EADBCE] text-xs"
+            >
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  {editingUnitId ? 'Edit Unit Name *' : 'New Unit Name *'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Roll, Carton, Liter, Feet, Sheet"
+                  value={newUnitName}
+                  onChange={(e) => setNewUnitName(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-[#C49A45]"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Description (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Standard 50m pipe roll"
+                  value={newUnitDesc}
+                  onChange={(e) => setNewUnitDesc(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-[#C49A45]"
+                />
+              </div>
+              <div className="flex gap-2 pt-1">
+                {editingUnitId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingUnitId(null);
+                      setNewUnitName('');
+                      setNewUnitDesc('');
+                    }}
+                    className="px-3 py-2 text-xs rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 text-xs font-bold rounded-xl bg-[#C49A45] hover:bg-[#b58c38] text-white cursor-pointer"
+                >
+                  {editingUnitId ? 'Update Unit' : '+ Add & Auto-Save Unit'}
+                </button>
+              </div>
+            </form>
+
+            <div className="space-y-1.5 pt-1">
+              <span className="text-xs font-bold text-slate-700 block">
+                Saved Units ({units.length}):
+              </span>
+              <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+                {units.map((u) => (
+                  <div
+                    key={u.id}
+                    className="p-2.5 rounded-xl bg-[#FEFAF3] border border-[#EADBCE] flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-bold text-slate-900 block truncate">{u.name}</span>
+                      {u.description && (
+                        <span className="text-[11px] text-slate-500 block truncate">{u.description}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingUnitId(u.id);
+                          setNewUnitName(u.name);
+                          setNewUnitDesc(u.description || '');
+                        }}
+                        className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white cursor-pointer"
+                        title="Edit Unit"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteUnit(u.id)}
+                        className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-white cursor-pointer"
+                        title="Delete Unit"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
